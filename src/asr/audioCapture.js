@@ -163,6 +163,8 @@
 
     handleProcessorError() {
       if (this.state !== 'recording') return;
+      this.stopTracks();
+      this.disconnectGraph();
       this.state = 'error';
       this.listeners.forEach((listener) => listener({
         error: new AudioCaptureError('AUDIO_WORKLET_PROCESSOR_ERROR', '音频采集 Worklet 意外停止。')

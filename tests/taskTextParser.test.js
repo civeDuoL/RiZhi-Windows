@@ -1,5 +1,14 @@
 const assert = require('assert/strict');
-const { parseTaskText, parseTaskTextList } = require('../src/parsers/taskTextParser');
+const { parseTaskText, parseTaskTextList, parseDictatedTasks } = require('../src/parsers/taskTextParser');
+
+const spoken = parseDictatedTasks('明天上午9点到10点看书，然后去散步，还有买牛奶。后天下午三点到四点开会', {referenceDate:'2026-12-30'});
+assert.deepEqual(spoken.tasks, [
+  {date:'2026-12-31',title:'看书',startTime:'09:00',endTime:'10:00'},
+  {date:'2026-12-31',title:'去散步',startTime:'',endTime:''},
+  {date:'2026-12-31',title:'买牛奶',startTime:'',endTime:''},
+  {date:'2027-01-01',title:'开会',startTime:'15:00',endTime:'16:00'}
+]);
+assert.equal(parseDictatedTasks('晚上七点接朋友', {referenceDate:'2026-12-23'}).tasks[0].title, '晚上七点接朋友');
 const {
   clockDigitsToTime,
   completeClockInput,

@@ -2,10 +2,14 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: blob:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>日织</title>
     <link rel="icon" href="../rizhi.svg" />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./workspace.css" />
+    <link rel="stylesheet" href="./life.css" />
+    <link rel="stylesheet" href="./home.css" />
   </head>
   <body>
     <div class="shell">
@@ -21,32 +25,41 @@
         </div>
 
         <nav class="nav">
-          <button class="nav-item active" data-page="tasks" title="任务">
-            <span class="nav-icon">□</span>
-            <span>任务</span>
+          <button class="nav-item active" data-page="tasks" title="查看任务安排">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>
+            <span>安排任务</span>
           </button>
-          <button class="nav-item" data-page="records" title="记录">
-            <span class="nav-icon">◇</span>
-            <span>记录</span>
+          <button class="nav-item" data-page="records" title="记录生活">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V6a3 3 0 0 1 3-3h11v18H7a2 2 0 1 1 0-4h12M9 8h6m-6 4h4"/></svg>
+            <span>记录生活</span>
           </button>
           <button class="nav-item" data-page="profile" title="统计">
-            <span class="nav-icon">○</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v15a2 2 0 0 0 2 2h15M9 15V9m5 6V4m5 11v-4"/></svg>
             <span>统计</span>
           </button>
           <button class="nav-item" data-page="settings" title="设置">
-            <span class="nav-icon">△</span>
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
             <span>设置</span>
           </button>
         </nav>
 
-        <div class="sidebar-quick-actions">
+        <section id="taskSideTools" aria-label="任务清单">
+          <h2>任务清单</h2>
+          <button type="button" id="openInbox" class="side-link" aria-haspopup="dialog" title="还没定日期的事，可以先放在这里">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></svg>
+            待安排<span id="inboxCount" hidden></span>
+          </button>
           <div class="goal-menu">
-            <button id="goalManagerButton" class="secondary-button page-goal-button" type="button" aria-expanded="false">事项</button>
+            <button id="goalManagerButton" class="side-link" type="button" aria-expanded="false" aria-controls="goalDrawer" title="查看长期事项和目标日期">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c6-4 8 4 15 0v10c-7 4-9-4-15 0"/></svg>
+              长期事项
+            </button>
             <section id="goalDrawer" class="goal-drawer hidden" aria-label="事项清单">
               <div class="goal-drawer-head">
                 <div>
-                  <h2>事项</h2>
+                  <h2>长期事项</h2>
                 </div>
+                <button id="closeGoals" class="plain-link" type="button">关闭</button>
               </div>
               <form id="goalForm" class="goal-form">
                 <div id="goalDateField" class="goal-date-field is-empty" role="button" tabindex="0" aria-label="选择日期">
@@ -69,10 +82,16 @@
               </section>
             </section>
           </div>
-          <button id="backToCurrentTaskButton" class="now-task-button" type="button" title="定位当前任务" aria-label="定位当前任务">
-            <span id="contextualNowButtonLabel">现</span>
+        </section>
+        <div class="sidebar-quick-actions">
+          <button type="button" class="side-link" id="openSearch" title="搜索任务和记录（Ctrl+K）">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>搜索<kbd>Ctrl K</kbd>
+          </button>
+          <button type="button" class="side-link" id="quickHelp">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5.9-1.5 2M12 17h.01"/></svg>使用帮助
           </button>
         </div>
+        <div id="versionBadge" class="version-badge">版本 --</div>
       </aside>
 
       <main class="main">
@@ -80,49 +99,60 @@
           <div class="page-heading">
             <p class="eyebrow">日织</p>
             <div class="page-title-row">
-              <h1 id="pageTitle">任务</h1>
+              <h1 id="pageTitle">今天</h1>
+              <div class="task-pager" id="taskPager" role="group" aria-label="按天翻页">
+                <button type="button" id="previousTaskDay" data-date-step-for="taskDateFilter" data-date-step="-1" title="查看前一天的安排">上一页</button>
+                <button id="browseTasks" class="browse-date" type="button" popovertarget="taskDates" title="查看其他日期的安排"></button>
+                <button type="button" id="nextTaskDay" data-date-step-for="taskDateFilter" data-date-step="1" title="查看后一天的安排">下一页</button>
+              </div>
+              <button id="changeMood" class="mood-choice" type="button" aria-haspopup="dialog" title="设置当天基调，选择新任务的默认分类">
+                <span id="moodText"></span>
+              </button>
+              <div class="task-pager hidden" id="journalPager" role="group" aria-label="切换记录日期">
+                <button type="button" id="previousJournalDay" data-date-step-for="journalDate" data-date-step="-1">上一天</button>
+                <button id="browseJournal" class="browse-date" type="button" popovertarget="journalDates" title="查看其他日期的记录"></button>
+                <button type="button" id="nextJournalDay" data-date-step-for="journalDate" data-date-step="1">下一天</button>
+              </div>
+              <div id="journalStamp" class="tag-select-control hidden">
+                <select id="journalTag" class="sr-only-select" aria-label="日子印记" multiple></select>
+                <button id="journalTagPaletteButton" class="tag-palette-button empty" type="button" aria-label="选择日子印记" aria-expanded="false"></button>
+                <div id="journalTagPalette" class="tag-palette hidden"></div>
+              </div>
               <span id="settingsAsrDownloadProgress" class="settings-asr-download-progress hidden" role="status"></span>
             </div>
           </div>
           <div class="topbar-actions">
-            <div class="clock">
-              <span>系统时间</span>
-              <strong id="systemTime">--</strong>
+            <strong id="systemTime" class="hidden"></strong>
+            <button id="backToCurrentTaskButton" class="plain-link hidden" type="button"><span id="contextualNowButtonLabel">回到今天</span></button>
+            <button id="backToJournalEditorButton" type="button" class="browse-link hidden">← 返回写记录</button>
+            <button id="showJournalListButton" class="browse-link hidden" type="button">查看过往记录 →</button>
+            <div class="header-task-actions" id="headerTaskActions">
+              <button id="reuseTemplateFromMenuButton" class="browse-link plan-entry" type="button" aria-haspopup="dialog" title="查看、新建和编辑任务模板">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10M11.5 8h5m-5 4H15"/></svg>任务模板
+              </button>
+              <button id="createTaskToolbarButton" class="browse-link plan-entry" type="button" aria-haspopup="dialog" title="用表格安排多项任务，也可以从模板、文件、文字或语音填入">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M10 9v11"/></svg>批量编排
+              </button>
+              <button id="newTask" class="primary-button hidden" type="button">＋ 新建任务</button>
             </div>
-            <button id="tutorialButton" class="secondary-button tutorial-button" type="button">使用<br />教程</button>
           </div>
         </header>
 
         <section id="tasksPage" class="page active">
-          <div id="emptyState" class="empty-state hidden"></div>
-
           <div id="taskWorkspace" class="task-workspace hidden">
-            <div class="toolbar">
-              <div class="toolbar-heading">
-                <label class="toolbar-mood-control">
-                  <span>今日基调</span>
-                  <select id="dailyMoodSelect" class="daily-mood-select" aria-label="选择当日基调"></select>
-                </label>
-                <div id="taskDurationSummary" class="task-duration-summary stats-day-track hidden" role="img" aria-label="当日暂无任务安排"></div>
+            <div id="planOverview" class="plan-overview hidden">
+              <div class="plan-summary">
+                <span id="planTotals"></span>
+                <div id="taskDurationSummary" class="task-duration-summary stats-day-track hidden" role="img"></div>
               </div>
-              <div class="toolbar-actions">
-                <label class="compact-date-picker">
-                  <span>日期</span>
-                  <div class="date-stepper">
-                    <input id="taskDateFilter" type="date" />
-                    <div class="date-stepper-buttons" aria-hidden="false">
-                      <button class="date-step-button date-step-up" type="button" data-date-step-for="taskDateFilter" data-date-step="-1" aria-label="前一天"></button>
-                      <button class="date-step-button date-step-down" type="button" data-date-step-for="taskDateFilter" data-date-step="1" aria-label="后一天"></button>
-                    </div>
-                  </div>
-                </label>
-                <div id="taskToolbarButtonStack" class="task-toolbar-button-stack is-single">
-                  <button id="createTaskToolbarButton" class="primary-button task-toolbar-stack-button" type="button" title="创建任务" aria-label="创建任务">创建<br />任务</button>
-                </div>
+              <button type="button" id="planConflicts" class="hidden"></button>
+              <div id="taskOrder" class="hidden" role="group" aria-label="任务显示顺序" title="只改变查看顺序，保留手动排列">
+                <button id="manualOrder" type="button" aria-pressed="true">手动顺序</button>
+                <button id="taskOrderToggle" type="button" aria-pressed="false">时间顺序</button>
               </div>
             </div>
-
-            <div id="statusBox" class="status-box hidden"></div>
+            <div class="plan-messages">
+            <div id="statusBox" class="status-box hidden" role="status"></div>
             <div id="taskReviewNavigator" class="task-review-navigator hidden" role="status">
               <span id="taskReviewLabel"></span>
               <div class="task-review-actions">
@@ -132,7 +162,32 @@
               </div>
             </div>
             <div id="dailyDeadlineNotice" class="daily-deadline-notice hidden" aria-live="polite"></div>
-            <div id="taskList" class="task-list"></div>
+            </div>
+            <div id="emptyState" class="first-day hidden">
+              <div class="first-options">
+                <article class="start-task">
+                  <img src="./plan-cover.svg" alt="" />
+                  <h2>安排任务</h2>
+                  <p>先记下要做的事，时间可以稍后再定。</p>
+                  <button id="firstTask" type="button" class="primary-button">＋ 新建任务</button>
+                </article>
+                <article class="start-journal">
+                  <img src="./journal-cover.svg" alt="" />
+                  <h2>记录生活</h2>
+                  <p id="entryDescription">写一句话，或留下一张喜欢的照片。</p>
+                  <button id="firstJournal" type="button" class="primary-button">写生活记录</button>
+                </article>
+              </div>
+              <p class="first-hint">先打开编辑页，点「保存」才会记下来。</p>
+            </div>
+            <div id="taskList" class="task-list">
+              <footer id="taskListFooter" class="hidden">
+                <button id="saveDaySelection" type="button" class="plain-link" aria-haspopup="dialog">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"/></svg>选任务存为模板
+                </button>
+                <button id="clearDay" type="button" class="plain-link warn-link" aria-haspopup="dialog">清空当天任务…</button>
+              </footer>
+            </div>
           </div>
         </section>
 
@@ -193,12 +248,12 @@
               </section>
               <section class="period-assessment-entry" aria-labelledby="periodAssessmentTitle">
                 <div>
-                  <h3 id="periodAssessmentTitle">周期评估</h3>
-                  <p>结合任务完成情况与时间分配，生成下一周期的建议。</p>
+                  <h3 id="periodAssessmentTitle">完成情况核对</h3>
+                  <p id="periodAssessmentHint" role="status"></p>
                 </div>
                 <div class="period-assessment-actions">
-                  <p id="periodAssessmentHint" class="hidden" role="status"></p>
-                  <button id="periodAssessmentButton" class="secondary-button" type="button">进入评估</button>
+                  <button id="openInsights" class="secondary-button" type="button">时间与目标</button>
+                  <button id="periodAssessmentButton" class="secondary-button" type="button">核对自动完成</button>
                 </div>
               </section>
 
@@ -209,66 +264,34 @@
         <section id="recordsPage" class="page">
           <div class="records-layout">
             <section class="panel journal-editor" id="journalEditorPanel">
-              <div class="section-head">
-                <div>
-                  <h2>每日生活记录</h2>
-                  <p class="muted">按日期记录当天发生的事、状态和复盘内容。</p>
-                </div>
-                <div class="journal-editor-controls">
-                  <label class="date-picker tag-picker">
-                    <span>日子印记</span>
-                    <div class="tag-select-control">
-                      <select id="journalTag" class="sr-only-select" aria-label="日子印记" multiple></select>
-                      <button id="journalTagPaletteButton" class="tag-palette-button empty" type="button" aria-label="选择日子印记" aria-expanded="false"></button>
-                      <div id="journalTagPalette" class="tag-palette hidden"></div>
-                    </div>
-                  </label>
-                  <label class="date-picker">
-                    <span>日期</span>
-                    <div class="date-stepper">
-                      <input id="journalDate" type="date" />
-                      <div class="date-stepper-buttons" aria-hidden="false">
-                        <button class="date-step-button date-step-up" type="button" data-date-step-for="journalDate" data-date-step="-1" aria-label="前一天"></button>
-                        <button class="date-step-button date-step-down" type="button" data-date-step-for="journalDate" data-date-step="1" aria-label="后一天"></button>
-                      </div>
-                    </div>
-                  </label>
-                </div>
+              <div class="journal-paper">
+                <span id="memoryHint"></span>
+                <textarea id="journalContent" aria-label="生活记录正文" class="journal-textarea" placeholder="今天有什么想留下的？一句话也好。"></textarea>
+                <div id="dayScraps"></div>
               </div>
 
-              <textarea id="journalContent" class="journal-textarea" placeholder="例如：今天上午工作比较顺，下午有些疲惫，晚上运动后状态恢复。"></textarea>
-
-              <div class="journal-voice-input" aria-live="polite">
-                <div class="journal-voice-controls">
-                  <button id="journalVoiceStartButton" class="secondary-button journal-voice-button" type="button">🎤 语音输入</button>
-                  <button id="journalVoiceCancelButton" class="secondary-button hidden" type="button">取消本次输入</button>
-                  <span id="journalVoiceTimer" class="journal-voice-timer hidden" aria-live="polite"></span>
-                  <span id="journalVoiceStatus" class="journal-voice-status">已识别的语音段会直接插入文本框，仍需手动保存记录。</span>
-                </div>
-              </div>
-
+              <div id="journalVoiceStatus" role="status"></div>
               <div class="journal-actions">
-                <span id="journalSaveState" class="muted">尚未保存</span>
-                <div class="journal-action-buttons">
-                  <button id="openMediaUploadButton" class="secondary-button" type="button">上传照片</button>
-                  <button id="showJournalListButton" class="secondary-button" type="button">查看记录列表</button>
-                  <button id="saveJournalButton" class="primary-button">保存记录</button>
-                </div>
+                <button id="journalVoiceStartButton" type="button" class="browse-link" title="开始录音，停止后保存原声并在本机转写">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6"/></svg>语音输入
+                </button>
+                <button id="recordToolsButton" type="button" class="browse-link" popovertarget="recordTools">更多记录方式</button>
+                <span id="journalSaveState" class="muted" role="status"></span>
+                <button id="saveJournalButton" type="button" class="primary-button" disabled>保存记录</button>
               </div>
             </section>
 
             <section class="panel records-list-panel hidden" id="recordsListPanel">
               <div class="section-head">
                 <div class="record-list-heading">
-                  <h2>记录列表</h2>
-                  <input id="journalSearchInput" class="record-search-input" type="search" placeholder="🔎搜索" aria-label="搜索记录" />
+                  <input id="journalSearchInput" class="record-search-input" type="search" placeholder="搜索过往记录" aria-label="搜索记录" />
                 </div>
                 <div class="record-filter">
-                  <button id="backToJournalEditorButton" class="secondary-button" type="button">返回填写</button>
+
                   <div class="record-filter-modes" role="group" aria-label="记录筛选方式">
                     <button class="record-filter-mode-button active" type="button" data-journal-filter-mode="all" aria-pressed="true">全部</button>
-                    <button class="record-filter-mode-button" type="button" data-journal-filter-mode="date" aria-pressed="false">日期</button>
-                    <button class="record-filter-mode-button" type="button" data-journal-filter-mode="tag" aria-pressed="false">标签</button>
+                    <button class="record-filter-mode-button" type="button" data-journal-filter-mode="date" aria-pressed="false">按日期筛选</button>
+                    <button class="record-filter-mode-button" type="button" data-journal-filter-mode="tag" aria-pressed="false">按印记筛选</button>
                   </div>
                   <label id="journalViewDateField" class="date-picker hidden">
                     <span>日期</span>
@@ -281,7 +304,7 @@
                     </div>
                   </label>
                   <label id="journalTagFilterField" class="date-picker tag-picker hidden">
-                    <span>标签筛选</span>
+                    <span>印记</span>
                     <div class="tag-select-control">
                       <select id="journalTagFilter" class="sr-only-select" aria-label="筛选标签" multiple></select>
                       <button id="journalTagFilterPaletteButton" class="tag-palette-button empty" type="button" aria-label="选择一个或多个筛选标签" aria-expanded="false"></button>
@@ -289,6 +312,10 @@
                     </div>
                   </label>
                 </div>
+              </div>
+              <div class="record-views">
+                <button type="button" id="openMemories" class="plain-link">按日历查看</button>
+                <button type="button" id="openSurprise" class="plain-link">随机看一天</button>
               </div>
               <div id="journalList" class="journal-list"></div>
             </section>
@@ -298,58 +325,26 @@
         <section id="settingsPage" class="page">
           <div class="settings-layout">
             <aside class="panel settings-menu-panel" aria-label="设置目录">
-              <div class="settings-menu-root">
-                <h2>设置</h2>
-                <p class="muted">选择一个类别。</p>
-                <div class="settings-menu">
-                  <button class="settings-category-item" type="button" data-settings-category="planning"><span>日常计划</span><span aria-hidden="true">›</span></button>
-                  <button class="settings-category-item" type="button" data-settings-category="preferences"><span>使用偏好</span><span aria-hidden="true">›</span></button>
-                  <button class="settings-category-item" type="button" data-settings-category="data"><span>数据与安全</span><span aria-hidden="true">›</span></button>
-                  <button class="settings-category-item" type="button" data-settings-category="support"><span>关于与诊断</span><span aria-hidden="true">›</span></button>
-                </div>
-              </div>
-              <div class="settings-submenu hidden" data-settings-category-menu="planning">
-                <button class="settings-menu-back" type="button"><span aria-hidden="true">‹</span> 返回设置目录</button>
-                <h2>日常计划</h2>
-                <div class="settings-menu">
-                  <button class="settings-menu-item" type="button" data-settings-category="planning" data-settings-panel="task-categories">任务分类</button>
-                  <button class="settings-menu-item" type="button" data-settings-category="planning" data-settings-panel="daily-plan-generation">每日计划生成</button>
-                  <button class="settings-menu-item" type="button" data-settings-category="planning" data-settings-panel="tags">标签</button>
-                </div>
-              </div>
-              <div class="settings-submenu hidden" data-settings-category-menu="preferences">
-                <button class="settings-menu-back" type="button"><span aria-hidden="true">‹</span> 返回设置目录</button>
-                <h2>使用偏好</h2>
-                <div class="settings-menu">
-                  <button class="settings-menu-item" type="button" data-settings-category="preferences" data-settings-panel="shortcuts">快捷键</button>
-                </div>
-              </div>
-              <div class="settings-submenu hidden" data-settings-category-menu="data">
-                <button class="settings-menu-back" type="button"><span aria-hidden="true">‹</span> 返回设置目录</button>
-                <h2>数据与安全</h2>
-                <div class="settings-menu">
-                  <button class="settings-menu-item" type="button" data-settings-category="data" data-settings-panel="data">数据文件</button>
-                  <button class="settings-menu-item settings-menu-item-danger" type="button" data-settings-category="data" data-settings-panel="danger">数据删除</button>
-                </div>
-              </div>
-              <div class="settings-submenu hidden" data-settings-category-menu="support">
-                <button class="settings-menu-back" type="button"><span aria-hidden="true">‹</span> 返回设置目录</button>
-                <h2>关于与诊断</h2>
-                <div class="settings-menu">
-                  <button class="settings-menu-item" type="button" data-settings-category="support" data-settings-panel="updates">版本更新</button>
-                  <button class="settings-menu-item" type="button" data-settings-category="support" data-settings-panel="asr-test">语音识别诊断</button>
-                </div>
-              </div>
+              <h2>安排与记录</h2>
+              <button class="settings-menu-item" type="button" data-settings-panel="task-categories">任务分类</button>
+              <button class="settings-menu-item" type="button" data-settings-panel="daily-plan-generation">每日计划生成</button>
+              <button class="settings-menu-item" type="button" data-settings-panel="tags">日子印记</button>
+              <h2>使用偏好</h2>
+              <button class="settings-menu-item" id="openPreferences" type="button" aria-haspopup="dialog">提醒与隐私</button>
+              <button class="settings-menu-item" type="button" data-settings-panel="shortcuts">快捷键</button>
+              <button class="settings-menu-item" type="button" data-settings-panel="asr-test">离线语音</button>
+              <h2>数据与安全</h2>
+              <button class="settings-menu-item" id="openBackups" type="button" aria-haspopup="dialog">备份与恢复</button>
+              <button class="settings-menu-item" type="button" data-settings-panel="data">数据文件</button>
+              <button class="settings-menu-item settings-menu-item-danger" type="button" data-settings-panel="danger">数据删除</button>
+              <h2>关于日织</h2>
+              <button class="settings-menu-item" type="button" data-settings-panel="updates">版本更新</button>
             </aside>
 
             <div class="settings-detail">
-              <section id="settingsEmptyPanel" class="panel settings-empty-panel">
-                <h2>选择设置项目</h2>
-                <p class="muted">从左侧目录选择具体项目后，这里会显示对应内容。</p>
-              </section>
-
               <section class="panel settings-data-panel hidden" data-settings-panel="data">
                 <h2>数据文件</h2>
+                <p class="muted">更改位置时会保留原目录。日织在替换月度数据或设置前，将上一版保存在同目录的 .previous.bak 文件中。再次修改会更新副本，长期备份请另存整个数据目录。</p>
 
                 <div class="path-list">
                   <div class="path-row storage-root-row">
@@ -380,7 +375,7 @@
                     </div>
                   </div>
                   <div class="path-row">
-                    <span>照片和视频归档位置（按月归档）</span>
+                    <span>录音、照片和视频归档位置（按月归档）</span>
                     <div class="path-control">
                       <code id="mediaDirectoryPath">加载中...</code>
                       <div class="path-actions">
@@ -399,7 +394,7 @@
                     <p class="muted">将该月任务与生活记录整理为 PDF，并保存到对应月份文件夹。</p>
                   </div>
                   <div class="path-row">
-                    <span>模型下载地址</span>
+                    <span>当前语音模型目录</span>
                     <div class="path-control">
                       <code id="modelDownloadPath">加载中...</code>
                       <div class="path-actions">
@@ -428,7 +423,7 @@
 
               <section class="panel danger-panel hidden" data-settings-panel="danger">
                 <h2>数据删除</h2>
-                <p class="muted">可选择单日或一段时期，按勾选内容删除任务、生活记录和附件；也可清空全部本地内容。删除前都会二次确认。</p>
+                <p class="muted">按勾选范围移除，生活记录包含随手记。移除前会在备份位置保留明文快照，上一版也可能留在 .previous.bak 中。归档附件移入媒体目录的 .rizhi-recycle，可在“备份与恢复”中查看。</p>
                 <label class="confirm-row delete-range-toggle">
                   <input id="deleteMultipleDates" type="checkbox" />
                   <span>多日（删除日期范围）</span>
@@ -463,7 +458,7 @@
 
               <section class="panel settings-task-categories-panel hidden" data-settings-panel="task-categories">
                 <h2>任务分类</h2>
-                <p class="muted">分类可自定义名称与颜色，并独立设置专注和休息周期。停用后不再用于新任务，已有任务和统计仍会保留。</p>
+                <p class="muted">点击色块或名称可修改。停用后保留已有任务和统计。</p>
                 <div id="taskCategorySettingsList" class="task-category-settings-list"></div>
                 <div class="task-category-settings-footer">
                   <button id="addTaskCategoryButton" class="secondary-button" type="button">新增分类</button>
@@ -472,41 +467,37 @@
               </section>
 
               <section class="panel settings-daily-plan-generation-panel hidden" data-settings-panel="daily-plan-generation">
-                <h2>每日计划生成</h2>
-                <p class="muted">按星期模板定时生成明日计划。</p>
+                <h2 id="autoPlanningTitle">每日计划生成</h2>
+                <p class="muted">为每个星期几选一份模板。启用后，日织会提前安排明天，保留已有任务。</p>
                 <section class="auto-planning-panel" aria-labelledby="autoPlanningTitle">
                   <div class="auto-planning-head">
-                    <div>
-                      <h3 id="autoPlanningTitle">定时生成安排</h3>
-                      <p class="muted">选择模板与生成时间。</p>
-                    </div>
                     <label class="confirm-row auto-planning-toggle">
                       <input id="autoPlanningEnabled" type="checkbox" />
-                      <span>启用</span>
+                      <span>自动生成明日计划</span>
+                    </label>
+                    <label class="field auto-planning-time" for="autoPlanningGenerationTime">
+                      <span>生成时间</span>
+                      <input id="autoPlanningGenerationTime" type="time" step="60" value="21:00" />
                     </label>
                   </div>
-                  <label class="field compact-field auto-planning-time" for="autoPlanningGenerationTime">
-                    <span>生成明日计划的时间</span>
-                    <input id="autoPlanningGenerationTime" type="time" step="60" value="21:00" />
-                  </label>
                   <div id="autoPlanningWeekdayGrid" class="auto-planning-weekday-grid"></div>
                   <div class="auto-planning-actions">
                     <p id="autoPlanningStatus" class="form-feedback hidden" role="status"></p>
-                    <button id="saveAutoPlanningButton" class="secondary-button" type="button">保存生成设置</button>
+                    <button id="saveAutoPlanningButton" class="primary-button" type="button">保存生成设置</button>
                   </div>
                 </section>
               </section>
 
               <section class="panel settings-tags-panel hidden" data-settings-panel="tags">
-                <h2>标签</h2>
-                <p class="muted">自定义日子印记的名称和颜色。一天可以选择多个标签，也可以不设置；筛选多个标签时会显示同时包含这些标签的记录。</p>
+                <h2>日子印记</h2>
+                <p class="muted">给印记取个名字、挑个颜色。这里的修改会自动保存。写记录时可以选几个，也可以留空。</p>
                 <div id="journalTagSettingsList" class="tag-settings-list"></div>
-                <button id="addJournalTagButton" class="secondary-button" type="button">新增标签</button>
+                <button id="addJournalTagButton" class="secondary-button" type="button">新增印记</button>
               </section>
 
               <section class="panel settings-shortcuts-panel hidden" data-settings-panel="shortcuts">
                 <h2>快捷键</h2>
-                <p class="muted">带有“自定义”的快捷键仅在日织处于前台时生效；气泡拖动组合键可在其它软件前台时使用。常用编辑快捷键按系统习惯固定保留。</p>
+                <p class="muted">带有“自定义”的快捷键仅在日织处于前台时生效。常用编辑快捷键按系统习惯固定保留。</p>
                 <div class="shortcut-settings-list">
                   <article class="shortcut-settings-row">
                     <div class="shortcut-setting-description">
@@ -527,21 +518,27 @@
                   <h3 id="fixedShortcutTitle">固定快捷键</h3>
                   <p class="muted">这些常用操作不能修改。</p>
                   <div class="fixed-shortcut-list">
-                    <div class="fixed-shortcut-item"><span>拖动气泡</span><kbd>Ctrl + 滚轮按下</kbd></div>
                     <div class="fixed-shortcut-item"><span>复制</span><kbd>Ctrl+C</kbd></div>
                     <div class="fixed-shortcut-item"><span>粘贴</span><kbd>Ctrl+V</kbd></div>
                     <div class="fixed-shortcut-item"><span>剪切</span><kbd>Ctrl+X</kbd></div>
                     <div class="fixed-shortcut-item"><span>全选</span><kbd>Ctrl+A</kbd></div>
                     <div class="fixed-shortcut-item"><span>保存记录</span><kbd>Ctrl+S</kbd></div>
-                    <div class="fixed-shortcut-item"><span>撤销删除任务</span><kbd>Ctrl+Z</kbd></div>
-                    <div class="fixed-shortcut-item"><span>重做删除任务</span><kbd>Ctrl+Y</kbd></div>
+                    <div class="fixed-shortcut-item"><span>撤销改期或删除</span><kbd>Ctrl+Z</kbd></div>
+                    <div class="fixed-shortcut-item"><span>重做改期或删除</span><kbd>Ctrl+Y</kbd></div>
                   </div>
                 </section>
                 <p id="shortcutSettingsStatus" class="form-feedback hidden" role="status"></p>
               </section>
 
               <section class="panel settings-asr-test-panel hidden" data-settings-panel="asr-test">
-                <h2>本地语音识别测试</h2>
+                <h2>离线语音</h2>
+                <label class="day-field voice-model">识别模型
+                  <select class="day-input" id="voiceModel">
+                    <option value="senseVoice">SenseVoice Small · 中文</option>
+                    <option value="qwen3Asr">Qwen3-ASR 0.6B</option>
+                  </select>
+                </label>
+                <p class="muted">语音只在本机处理。切换模型会保留已下载的文件和日记录音。</p>
                 <section class="asr-model-status" aria-labelledby="asrModelStatusTitle">
                   <div>
                     <h3 id="asrModelStatusTitle">离线语音模型</h3>
@@ -608,7 +605,41 @@
       </main>
     </div>
 
-    <div id="versionBadge" class="version-badge">版本 --</div>
+    <dialog id="moveDialog" class="workspace-dialog" aria-labelledby="moveTitle">
+      <form id="moveForm">
+        <div class="modal-header">
+          <h2 id="moveTitle">调整时间</h2>
+          <button id="moveClose" class="icon-button" type="button" aria-label="关闭改期">×</button>
+        </div>
+        <p id="moveTaskName"></p>
+        <div class="move-fields">
+          <label>新日期<input id="moveDate" type="date" min="1949-01-01" max="9999-12-31" required /></label>
+          <label>开始时间<input id="moveTime" type="time" required /></label>
+          <div><span>结束时间</span><output id="moveEnd"></output></div>
+        </div>
+        <div id="moveQuick" class="move-quick">
+          <button type="button" data-minutes="-15">提前 15 分</button>
+          <button type="button" data-minutes="15">推迟 15 分</button>
+          <button type="button" data-minutes="30">推迟 30 分</button>
+          <button type="button" data-minutes="60">推迟 1 小时</button>
+          <button type="button" data-minutes="1440">移到次日</button>
+        </div>
+        <label class="move-follow"><input id="moveFollow" type="checkbox" />同时调整当天后续任务，跳过固定和计时中的任务</label>
+        <p id="moveSummary" role="status"></p>
+        <div id="movePreview" tabindex="0" aria-label="调整前后时间"></div>
+        <div class="modal-actions">
+          <button id="moveCancel" class="secondary-button" type="button">取消</button>
+          <button id="moveConfirm" class="primary-button" type="submit">确认改期</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="storageIssue" class="workspace-dialog" aria-labelledby="storageIssueTitle">
+      <h2 id="storageIssueTitle">已暂停写入</h2>
+      <p id="storageIssueMessage" role="alert"></p>
+      <p class="muted" id="storageIssueHint"></p>
+      <button id="storageIssueAction" class="primary-button" type="button">重新读取</button>
+    </dialog>
 
     <div id="resetModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
       <div class="modal-card reset-modal-card">
@@ -622,6 +653,7 @@
 
         <div class="reset-modal-content">
           <p id="resetDescription" class="muted">请选择需要删除的内容：</p>
+          <p class="muted">所选归档附件移至 .rizhi-recycle。上一版文字和设置可能保留在 .previous.bak 中。</p>
           <div id="resetDeleteOptions" class="reset-delete-options" aria-label="选择删除内容"></div>
           <div id="resetPathList" class="reset-path-list"></div>
 
@@ -638,60 +670,149 @@
       </div>
     </div>
 
-    <div id="taskEditModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="taskEditTitle">
-      <div class="modal-card">
-        <div class="modal-header">
-          <div>
-            <p class="eyebrow">可选内容</p>
-            <h2 id="taskEditTitle">任务备注</h2>
-          </div>
-          <button id="closeTaskEditModalButton" class="icon-button" aria-label="关闭">×</button>
-        </div>
-
-        <form id="taskEditForm" class="manual-form">
-          <label class="field">
-            <span>备注（选填）</span>
-            <textarea id="taskDetails" class="detail-textarea" placeholder="只在有偏差、结果或值得保留的内容时填写。当天的整体复盘请写在每日生活记录中。"></textarea>
-          </label>
-
-          <div class="modal-actions">
-            <button type="button" id="cancelTaskEditButton" class="secondary-button">取消</button>
-            <button type="submit" class="primary-button">保存</button>
-          </div>
-        </form>
+    <div id="taskDates" popover="auto" class="home-popover date-options" aria-label="查看其他日期">
+      <div class="date-choices">
+        <label>查看日期<input id="taskDateFilter" type="date" class="day-input" /></label>
+        <button id="selectToday" class="plain-link" type="button">查看今天</button>
+      </div>
+      <nav id="taskWeek" class="task-week" aria-label="按周查看"></nav>
+    </div>
+    <div id="journalDates" popover="auto" class="home-popover date-options" aria-label="选择记录日期">
+      <div class="date-choices">
+        <label>记录日期<input id="journalDate" type="date" class="day-input" /></label>
+        <button id="journalToday" class="plain-link" type="button">查看今天</button>
       </div>
     </div>
+    <dialog id="quickEntry" class="day-dialog small-entry" aria-labelledby="quickTitle">
+      <h2 id="quickTitle">一句话填入</h2>
+      <form id="quickPlanForm">
+        <label class="day-field">写下一个或多个时段，填入表格后还可以修改
+          <textarea id="quickPlanText" class="day-input" maxlength="1200" placeholder="例如 9点到10点读书，10点到11点写报告" required></textarea>
+        </label>
+        <div class="day-error" id="quickError" role="alert"></div>
+        <div class="day-footer">
+          <button type="button" class="secondary-button" data-close>取消</button>
+          <button type="submit" class="primary-button">填入编排表</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="moodDialog" class="day-dialog small-entry" aria-labelledby="moodTitle">
+      <h2 id="moodTitle">设置当天基调</h2>
+      <label class="day-field">这一天想多留些时间给什么？
+        <select id="dailyMoodSelect" class="daily-mood-select day-input" aria-label="选择当日基调"></select>
+      </label>
+      <p class="day-hint">基调会影响新建任务的默认分类和待安排中的空档建议。已有任务保持原样。</p>
+      <div class="day-error" role="alert"></div>
+      <div class="day-footer">
+        <button type="button" class="secondary-button" data-close>取消</button>
+        <button id="saveMood" class="primary-button" type="button">保存基调</button>
+      </div>
+    </dialog>
+    <div id="recordTools" class="home-popover tool-menu" popover="auto" aria-label="更多记录方式">
+      <button type="button" id="openMoment">写一条随手记<small>贴纸或短句，单独保存</small></button>
+      <button type="button" id="openMediaUploadButton">从手机添加照片和视频<small>通过同一局域网传到电脑</small></button>
+    </div>
+
+    <dialog id="taskEditModal" class="day-dialog hidden" aria-labelledby="taskEditTitle">
+      <div class="day-row">
+        <h2 id="taskEditTitle">新建任务</h2>
+        <button id="closeTaskEditModalButton" type="button" class="icon-button" aria-label="关闭">×</button>
+      </div>
+      <div id="taskCreateModes" role="group" aria-label="新建方式" hidden>
+        <button id="manualTaskMode" type="button" aria-pressed="true" aria-controls="taskEditForm">手动填写</button>
+        <button id="voiceTaskMode" type="button" aria-pressed="false" aria-controls="newTaskVoice">语音输入</button>
+        <button id="templateTaskMode" type="button" aria-pressed="false" aria-controls="newTaskImport">导入模板</button>
+      </div>
+      <section id="newTaskVoice" hidden>
+        <div class="day-body">
+          <div class="day-row">
+            <button id="taskMic" class="day-button" type="button">开始录音</button>
+            <span class="day-hint" id="taskMicState" role="status"></span>
+          </div>
+          <textarea class="day-input" id="voiceTaskText" rows="3" maxlength="4000" aria-label="任务转写文字" placeholder="例如，上午九点到十点看书，然后去散步，还有买牛奶。"></textarea>
+          <div id="spokenTasks"></div>
+        </div>
+        <p id="spokenError" class="day-error" role="alert"></p>
+        <div class="day-footer">
+          <button type="button" class="day-button" id="splitSpoken">拆分任务</button>
+          <button type="button" class="primary-button" id="saveSpoken" hidden>保存任务</button>
+        </div>
+      </section>
+      <section id="newTaskImport" hidden>
+        <div id="newTaskPicker" class="day-body"></div>
+        <p class="day-error" id="newTaskImportError" role="alert"></p>
+        <div class="day-footer">
+          <button type="button" id="confirmTaskImport" class="primary-button">导入任务</button>
+        </div>
+      </section>
+      <form id="taskEditForm" novalidate>
+        <p id="draftNotice" class="day-hint" role="status"></p>
+        <div class="day-body">
+          <label class="day-field">任务名称
+            <input id="taskName" class="day-input" placeholder="例如，去河边散步" type="text" required autocomplete="off" />
+          </label>
+          <div id="editSections" role="group" aria-label="选择要编辑的内容" hidden>
+            <button type="button" aria-controls="taskBasics" aria-pressed="true">基本信息</button>
+            <button type="button" aria-controls="taskSteps" aria-pressed="false">子任务</button>
+            <button type="button" aria-controls="taskPlanning" aria-pressed="false" title="设置优先级、截止日期和关联事项">优先级与期限</button>
+            <button type="button" aria-controls="taskLog" aria-pressed="false">用时与备注</button>
+          </div>
+          <section id="taskBasics" class="edit-section">
+            <div class="edit-selects">
+              <label class="day-field">日期<input class="day-input" type="date" id="editDate" min="1949-01-01" max="9999-12-31" required /></label>
+              <label class="day-field">分类<select id="editCategory" class="day-input"></select></label>
+              <label class="day-field" id="editStatusField">完成情况<select id="editStatus" class="day-input"></select></label>
+            </div>
+            <div class="when-head">
+              <span id="timeRangeLabel">时间段（选填）</span>
+              <label id="fixedField" class="day-check" hidden><input type="checkbox" id="editFixed" class="day-input" />固定时间</label>
+            </div>
+            <div class="when-fields" role="group" aria-labelledby="timeRangeLabel">
+              <input class="day-input" type="time" id="editStart" aria-label="开始时间" />
+              <span>至</span>
+              <input class="day-input" type="time" id="editEnd" aria-label="结束时间" />
+            </div>
+            <p id="whenHint" class="day-hint" role="status"></p>
+            <details id="taskPlanNote">
+              <summary><span class="note-add">＋ 添加说明</span><span class="note-open">任务说明</span></summary>
+              <textarea id="editPlan" class="day-input" aria-label="任务说明" rows="2" placeholder="有什么想顺便记下的？"></textarea>
+            </details>
+          </section>
+          <section id="taskSteps" class="edit-section" hidden></section>
+          <section id="taskPlanning" class="edit-section" hidden></section>
+          <section id="taskLog" class="edit-section" hidden>
+            <div id="taskTiming"></div>
+            <label class="day-field">备注（选填）<textarea id="taskDetails" class="day-input" placeholder="有什么想记住的？"></textarea></label>
+          </section>
+        </div>
+        <p class="day-error" id="timeIssue" role="status"></p>
+        <p class="day-error" id="editError" role="alert"></p>
+        <div class="day-footer">
+          <button id="removeTask" type="button" class="plain-link warn-link">删除任务…</button>
+          <button type="button" id="cancelTaskEditButton" class="secondary-button">取消</button>
+          <button type="submit" id="saveTask" class="primary-button">保存任务</button>
+        </div>
+      </form>
+    </dialog>
 
     <div id="templateMenuModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="templateMenuTitle">
       <div class="modal-card small-modal">
         <div class="create-task-topbar">
-          <div class="create-task-title">
-            <p class="eyebrow">每日安排</p>
-            <h2 id="templateMenuTitle">创建任务</h2>
+          <h2 id="templateMenuTitle">批量编排</h2>
+          <div class="template-library-tools">
+            <button id="createTaskTemplateButton" class="secondary-button" type="button">新建模板</button>
           </div>
-          <nav class="create-task-action-bar" aria-label="创建任务方式">
-            <button id="createTasksManualButton" class="create-task-action-button" type="button" data-create-task-view="compose">编排任务</button>
-            <button id="reuseTemplateFromMenuButton" class="create-task-action-button" type="button" data-create-task-view="templates">任务模板</button>
-          </nav>
           <button id="closeTemplateMenuModalButton" class="secondary-button task-modal-close-button" type="button">关闭</button>
         </div>
-        <div id="createTaskDetailPanel" class="create-task-detail-panel">
-          <div id="createTaskPlaceholder" class="create-task-placeholder">
-            <strong>请选择一种创建方式</strong>
-            <p>编排新的任务安排，或进入任务模板进行查看和新建。</p>
-          </div>
-        </div>
+        <div id="createTaskDetailPanel" class="create-task-detail-panel"></div>
       </div>
     </div>
 
     <div id="saveTaskTemplateModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="saveTaskTemplateTitle">
       <div class="modal-card small-modal">
         <div class="modal-header">
-          <div>
-            <p class="eyebrow">安排模板</p>
-            <h2 id="saveTaskTemplateTitle">保存模板</h2>
-          </div>
-          <button id="closeSaveTaskTemplateModalButton" class="secondary-button task-modal-close-button" type="button">关闭</button>
+          <h2 id="saveTaskTemplateTitle">保存为模板</h2>
+          <button id="closeSaveTaskTemplateModalButton" class="icon-button" aria-label="关闭" type="button">×</button>
         </div>
 
         <form id="saveTaskTemplateForm" class="manual-form">
@@ -699,7 +820,7 @@
             <span>模板名称</span>
             <input id="taskTemplateName" type="text" maxlength="40" autocomplete="off" placeholder="例如：工作日安排" />
           </label>
-          <p id="taskTemplateSaveSummary" class="muted task-template-save-summary"></p>
+          <div id="templateSaveChoices" class="template-checklist"></div>
           <p id="taskTemplateSaveError" class="form-error hidden" role="alert"></p>
           <div class="modal-actions">
             <button id="cancelSaveTaskTemplateButton" class="secondary-button" type="button">取消</button>
@@ -709,27 +830,11 @@
       </div>
     </div>
 
-    <div id="reuseTemplateModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reuseTemplateTitle">
-      <div class="modal-card task-template-modal-card">
-        <div class="modal-header">
-          <div>
-            <p class="eyebrow">安排模板</p>
-            <h2 id="reuseTemplateTitle">任务模板</h2>
-          </div>
-          <div class="modal-header-actions">
-            <button id="createTaskTemplateButton" class="secondary-button" type="button">新建模板</button>
-            <button id="closeReuseTemplateModalButton" class="secondary-button task-modal-close-button" type="button">关闭</button>
-          </div>
-        </div>
-
-        <p id="reuseTemplateIntro" class="muted create-task-function-intro">直接创建会把模板添加到任务页当前日期；如需调整内容或日期，请在“编排任务”中导入模板。</p>
-
+    <div hidden>
+      <div id="templateLibrary" class="modal-card task-template-modal-card">
+        <p id="libraryEditHint" class="muted create-task-function-intro hidden">修改会自动保存，已安排的任务保持原样。</p>
         <div id="taskTemplateList" class="task-template-list"></div>
-        <p id="taskTemplateEmpty" class="muted task-template-empty hidden">尚未保存安排模板。</p>
-        <div class="modal-actions task-template-modal-actions">
-          <button id="cancelReuseTemplateButton" class="secondary-button" type="button">返回</button>
-          <button id="confirmReuseTemplateButton" class="primary-button hidden" type="button" disabled>直接创建</button>
-        </div>
+        <p id="taskTemplateEmpty" class="muted task-template-empty hidden">还没有任务模板。</p>
       </div>
     </div>
 
@@ -793,6 +898,9 @@
             <button id="closeDailyPlanVoicePageButton" class="icon-button" aria-label="关闭">×</button>
           </div>
 
+          <label id="newTemplateField" class="day-field" hidden>模板名称
+            <input id="newTemplateName" class="day-input" type="text" maxlength="40" autocomplete="off" placeholder="例如，周末慢生活" />
+          </label>
           <div id="dailyPlanDateToolbar" class="daily-plan-date-toolbar">
             <div id="dailyPlanScopeControl" class="daily-plan-scope-control">
               <span class="daily-plan-control-label">安排范围</span>
@@ -861,16 +969,14 @@
               <span class="daily-plan-control-label">辅助填入</span>
               <button id="dailyPlanImportTemplateButton" class="secondary-button daily-plan-import-entry" type="button">导入模板</button>
               <button id="dailyPlanImportButton" class="secondary-button daily-plan-import-entry" type="button">导入文件</button>
+              <button id="openQuick" class="secondary-button" type="button" aria-haspopup="dialog">一句话填入</button>
               <button id="openDailyPlanVoicePageButton" class="secondary-button daily-plan-voice-entry" type="button">语音输入</button>
             </div>
           </div>
           <p id="dailyPlanImportNotice" class="form-feedback daily-plan-import-notice hidden" role="status"></p>
 
-        <div class="daily-plan-editor-heading">
-          <h3>任务内容</h3>
-        </div>
         <div class="editable-table-wrap">
-          <table class="editable-table daily-table">
+          <table class="editable-table daily-table" aria-label="编排任务">
             <thead>
               <tr>
                 <th>时间</th>
@@ -883,12 +989,11 @@
           </table>
         </div>
 
-        <button id="addDailyPlanRowButton" class="add-table-row" type="button" aria-label="新增空白任务条目">+</button>
+        <button id="addDailyPlanRowButton" class="add-table-row" type="button">＋ 添加一行</button>
 
         <p id="dailyPlanValidationMessage" class="form-error daily-plan-validation-message hidden" role="alert"></p>
         <div class="modal-actions">
           <button id="cancelDailyPlanTableButton" class="secondary-button" type="button">取消</button>
-          <button id="saveDailyPlanAsTemplateButton" class="secondary-button" type="button">保存为模板</button>
           <button id="saveDailyPlanTableButton" class="primary-button" type="button">确定安排</button>
         </div>
         </section>
@@ -955,7 +1060,7 @@
           <div class="media-qr-panel">
             <img id="mediaUploadQr" class="media-upload-qr" alt="手机上传二维码" />
             <p id="mediaUploadHint" class="muted">请用与电脑连接同一 Wi‑Fi 的手机扫描二维码。</p>
-            <details class="media-network-debug" open>
+            <details class="media-network-debug">
               <summary>上传连接状态</summary>
               <pre id="mediaNetworkDebug">正在检测…</pre>
             </details>
@@ -986,25 +1091,18 @@
       </div>
     </div>
 
-    <div id="journalUnsavedModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="journalUnsavedTitle">
-      <div class="modal-card small-modal">
-        <div class="modal-header">
-          <div>
-            <p class="eyebrow">未保存内容</p>
-            <h2 id="journalUnsavedTitle">编辑内容未保存，是否保存？</h2>
-          </div>
-          <button id="closeJournalUnsavedModalButton" class="icon-button" aria-label="关闭">×</button>
-        </div>
-
-        <p class="muted">继续前可以先保存，也可以放弃这次编辑。</p>
-
-        <div class="modal-actions">
-          <button id="saveJournalBeforeLeaveButton" class="primary-button" type="button">保存</button>
-          <button id="discardJournalChangesButton" class="secondary-button" type="button">不保存</button>
-          <button id="cancelJournalNavigationButton" class="secondary-button" type="button">取消</button>
-        </div>
+    <dialog id="journalUnsavedModal" class="day-dialog hidden" aria-labelledby="journalUnsavedTitle">
+      <div class="day-row">
+        <h2 id="journalUnsavedTitle">还有没保存的记录</h2>
+        <button id="closeJournalUnsavedModalButton" class="icon-button" aria-label="继续写">×</button>
       </div>
-    </div>
+      <p class="day-hint" id="journalUnsavedHint"></p>
+      <div class="day-footer">
+        <button id="discardJournalChangesButton" class="plain-link warn-link" type="button">放弃更改</button>
+        <button id="cancelJournalNavigationButton" class="secondary-button" type="button">留在这里</button>
+        <button id="saveJournalBeforeLeaveButton" class="primary-button" type="button">保存并继续</button>
+      </div>
+    </dialog>
 
     <section id="taskTimePicker" class="task-time-picker hidden" role="dialog" aria-modal="false" aria-labelledby="taskTimePickerTitle">
       <h2 id="taskTimePickerTitle">选择时间</h2>
@@ -1022,55 +1120,24 @@
       <p class="task-time-picker-hint">可用滚轮调整，点击外部或按 Enter 保存</p>
     </section>
 
-    <div id="tutorialConfirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tutorialConfirmTitle">
-      <div class="modal-card small-modal">
-        <div class="modal-header">
-          <div>
-            <p class="eyebrow">使用教程</p>
-            <h2 id="tutorialConfirmTitle">是否查看使用教程？</h2>
-          </div>
-          <button id="tutorialConfirmNoButton" class="icon-button" aria-label="关闭">×</button>
-        </div>
-
-        <p class="muted">教程会依次介绍任务创建与模板、完成情况与备注、生活记录、语音输入、照片和视频归档、记录筛选、周期回顾、数据管理、任务分类、标签、快捷键和统一定位按钮。教程过程中可以随时退出。</p>
-
-        <div class="modal-actions">
-          <button id="tutorialNoButton" class="secondary-button" type="button">否</button>
-          <button id="tutorialYesButton" class="primary-button" type="button">是</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="tutorialOverlay" class="tutorial-overlay hidden" aria-live="polite">
-      <div id="tutorialHighlight" class="tutorial-highlight"></div>
-      <svg id="tutorialArrow" class="tutorial-arrow" aria-hidden="true">
-        <defs>
-          <marker id="tutorialArrowHead" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-            <path d="M 0 0 L 10 5 L 0 10 z"></path>
-          </marker>
-        </defs>
-        <line id="tutorialArrowLine" x1="0" y1="0" x2="0" y2="0"></line>
-      </svg>
-
-      <section id="tutorialCard" class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
-        <span id="tutorialCounter" class="tutorial-counter"></span>
-        <h2 id="tutorialTitle"></h2>
-        <p id="tutorialText"></p>
-        <div class="tutorial-actions">
-          <button id="tutorialCloseButton" class="secondary-button tutorial-exit-button" type="button">退出教程</button>
-          <button id="tutorialPrevButton" class="secondary-button" type="button">上一步</button>
-          <button id="tutorialNextButton" class="primary-button" type="button">下一步</button>
-        </div>
-      </section>
-    </div>
-
     <script src="./shared/dateUtils.js"></script>
     <script src="./shared/taskTimeUtils.js"></script>
     <script src="./shared/dailyCycle.js"></script>
+    <script src="./shared/taskPlanning.js"></script>
+    <script src="./shared/dayTools.js"></script>
     <script src="./shared/autoPlanning.js"></script>
     <script src="./shared/journalTags.js"></script>
     <script src="./shared/taskCategories.js"></script>
     <script src="./asr/audioCapture.js"></script>
+    <script src="./taskWorkspace.js"></script>
+    <script src="./life.js"></script>
+    <script src="./journalVoice.js"></script>
+    <script src="./media/organize.js"></script>
+    <script src="./dayPlanner.js"></script>
+    <script src="./localCenter.js"></script>
+    <script src="./home.js"></script>
+    <script src="./taskEditor.js"></script>
+    <script src="./taskVoice.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

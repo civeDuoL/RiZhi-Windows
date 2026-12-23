@@ -2,28 +2,40 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>日织 · 当前任务</title>
     <link rel="stylesheet" href="./floating-task.css" />
   </head>
   <body>
-    <main id="bubble" class="task-bubble" title="停留 3 秒后可拖动调整位置">
-      <div class="bubble-header">
-        <span id="stateDot" class="state-dot" aria-hidden="true"></span>
-        <span id="stateText">当前进行中</span>
+    <button id="bubble" class="task-bubble" aria-label="查看当前任务" aria-expanded="false" aria-controls="bubblePanel">
+      <span id="countdown" aria-hidden="true">—</span>
+    </button>
+    <section id="bubblePanel" hidden>
+      <form id="instantNote" hidden>
+        <label for="instantText">随手记 · 留给今天</label>
+        <textarea id="instantText" maxlength="5000" placeholder="一句话，或一个表情…"></textarea>
+        <div><span id="instantState" role="status"></span><button id="instantBack" type="button">返回</button><button id="instantSave">收好</button></div>
+      </form>
+      <div id="taskPreview">
+      <div class="bubble-heading"><span id="phase"></span><button id="openApp" type="button">打开日织 ↗</button></div>
+      <strong id="bubbleTitle"></strong>
+      <div id="bubblePlan"></div>
+      <div id="bubbleActions">
+        <button id="bubbleTrack" type="button">计时</button>
+        <select id="bubbleExtend" aria-label="延长当前任务">
+          <option value="">延长</option>
+          <option value="extend5">5 分</option>
+          <option value="extend15">15 分</option>
+          <option value="extend30">30 分</option>
+        </select>
+        <button id="bubbleDone" type="button">完成</button>
+        <button id="bubbleNote" type="button">随手记</button>
+        <button id="bubbleLater" type="button" title="静音 15 分钟">静音</button>
       </div>
-      <div class="task-summary">
-        <div class="task-info">
-          <h1 id="taskTitle">正在读取任务…</h1>
-          <p id="taskTime" class="task-time">--:-- - --:--</p>
-        </div>
-        <div class="countdown-row">
-          <span id="countdownLabel">专注剩余</span>
-          <strong id="countdown">--:--</strong>
-        </div>
+      <div id="bubbleNext"></div>
       </div>
-      <p id="taskDetails" class="task-details">事前计划或备注会显示在这里</p>
-    </main>
+    </section>
     <script src="./floating-task.js"></script>
   </body>
 </html>

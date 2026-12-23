@@ -2,7 +2,7 @@
 
 const path = require('path');
 
-// This is the sole source of truth for the active ASR model. Keep it in the
+// This is the sole source of truth for supported ASR models. Keep it in the
 // main/worker boundary; it is intentionally not loaded by renderer.js.
 const ASR_MODEL_CONFIG = Object.freeze({
   modelId: 'sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25',
@@ -82,6 +82,31 @@ const ASR_MODEL_CONFIG = Object.freeze({
       bufferSizeInSeconds: 30
     })
   })
+});
+
+const senseId = 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17';
+const SENSE_VOICE_CONFIG = Object.freeze({
+  modelId: senseId, modelVersion: '2024-07-17', modelKind: 'senseVoice',
+  runtime: 'offline', sampleRate: 16000, featureDim: 80, provider: 'cpu', numThreads: 1,
+  files: {
+    model: { relativePath: 'model.int8.onnx', type: 'file' },
+    tokens: { relativePath: 'tokens.txt', type: 'file' },
+    vad: ASR_MODEL_CONFIG.files.vad
+  },
+  download: {
+    displaySizeBytes: 163002883 + 643854,
+    assets: [{
+      kind: 'archive', fileName: 'model.tar.bz2', sizeBytes: 163002883,
+      url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/' + senseId + '.tar.bz2',
+      sha256: '7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e'
+    }, ASR_MODEL_CONFIG.download.assets[1]]
+  },
+  integrity: { files: {
+    'model.int8.onnx': { sizeBytes: 239233841, sha256: 'c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51' },
+    'tokens.txt': { sizeBytes: 315894, sha256: 'f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc' },
+    'silero_vad.onnx': ASR_MODEL_CONFIG.integrity.files['silero_vad.onnx']
+  } },
+  realtime: ASR_MODEL_CONFIG.realtime
 });
 
 const DEVELOPMENT_MODEL_DIRECTORY_ENV = 'RIZHI_ASR_MODEL_DIR';
@@ -168,6 +193,7 @@ function getRequiredModelEntries(modelConfig = ASR_MODEL_CONFIG) {
 
 module.exports = {
   ASR_MODEL_CONFIG,
+  SENSE_VOICE_CONFIG,
   DEVELOPMENT_MODEL_DIRECTORY_ENV,
   createModelRuntimePaths,
   getDevelopmentModelDirectory,

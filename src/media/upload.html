@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>日织 · 手机上传</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19392f;background:#f4f7f4;font:15px/1.55 system-ui,sans-serif}
+main{max-width:560px;padding:24px 16px;margin:auto}h1{font-size:24px;margin:3px 0 8px}p,details{margin:8px 0;color:#506c60}
+small,summary{color:#176b4e;font-weight:600}summary{cursor:pointer}details{font-size:14px;padding:8px 0}
+button,input{font:inherit;border:1px solid #d2e3d8;border-radius:10px;color:inherit;padding:9px;background:white;min-width:0}
+button{font-weight:600;min-height:44px;color:#165d45}button:disabled{opacity:.45}button:active{background:#def1e6}
+.actions,.tools{display:flex;gap:8px}.actions{margin-top:18px}.actions button{flex:1}
+article{margin:12px 0;padding:12px;border:1px solid #dce7df;border-radius:14px;display:grid;grid-template-columns:68px minmax(0,1fr);gap:9px;background:#fff}
+.pic{grid-row:span 2;display:grid;align-content:start;text-align:center;gap:5px;color:#436755;font-size:12px}
+img,video{object-fit:cover;width:68px;height:68px;border-radius:9px;background:#e2eee6}
+article input{width:100%;font-size:16px;padding:7px 10px}.tools{grid-column:1/-1}.tools button{font-size:14px;flex:1;padding:4px;background:#f6faf7}
+footer{position:sticky;bottom:0;padding:10px 0 calc(14px + env(safe-area-inset-bottom));background:#f4f7f4}
+#submit{background:#1e7b59;color:white;width:100%;font-size:16px}#status{font-size:14px;overflow-wrap:anywhere}
+</style>
+</head>
+<body><main>
+<small>日织　·　记录生活</small>
+<h1>添加照片与视频</h1>
+<p>传到电脑预览，确认后才会加入日记。</p>
+<div class="actions"><button id="choose">从相册选择</button><button id="chooseOriginal">选择原文件</button></div>
+<input id="files" type="file" multiple accept="image/*,video/*,.heic,.heif,.avif,.mov,.m4v,.mkv,.avi,.3gp" hidden>
+<input id="originals" type="file" multiple hidden>
+<details><summary>如何保留实况照片？</summary>
+<p>iPhone 请从“文件”中选择同名照片和 MOV 原件，两份文件可分次选入、一起上传。Android 动态照片请选相机保存的原文件。</p>
+<p>若相册只提供静态副本，电脑只能收到静态照片。请在可信的同一局域网内使用，每项最多 350 MB。</p></details>
+<section id="queue"></section>
+<footer><p role="status" id="status">可以多选，也可以分次添加。</p><button id="submit" disabled>上传到电脑</button></footer>
+</main>
+<script>
+'use strict';
+const by = id => document.getElementById(id);
+const queue = [];
+const stem = name => name.replace(/\.[^.]*$/, '');
+const video = f => /^video\//i.test(f.type) || /\.(mp4|mov|m4v|3gp|mkv|avi|webm)$/i.test(f.name);
+const liveImage = f => /\.(jpe?g|heic|heif)$/i.test(f.name);
+const node = (tag,text) => {const n=document.createElement(tag);n.textContent=text||'';return n};
+function add(files) {
+  for (const file of files) {
+    const paired = queue.find(item => !item.motion && !item.separate &&
+      stem(item.file.name).toLowerCase()===stem(file.name).toLowerCase() &&
+      ((liveImage(item.file) && video(file)) || (liveImage(file) && video(item.file))));
+    if (paired) {
+      if (video(file)) paired.motion=file;
+      else {paired.motion=paired.file; paired.file=file; URL.revokeObjectURL(paired.url); paired.url=URL.createObjectURL(file)}
+    } else queue.push({file,url:URL.createObjectURL(file),name:stem(file.name),annotation:''});
+  }
+  render();
+}
+for (const [control,id] of [['choose','files'],['chooseOriginal','originals']]) {
+  by(control).onclick = () => by(id).click();
+  by(id).onchange = e => {add(Array.from(e.target.files||[])); e.target.value=''};
+}
+function render() {
+  by('queue').textContent='';
+  queue.forEach((item,index) => {
+    const card=node('article'),pic=node('div');pic.className='pic';
+    const thumbnail=node(video(item.file)?'video':'img');
+    thumbnail.muted=true;thumbnail.playsInline=true;thumbnail.preload='metadata';thumbnail.alt='';
+    thumbnail.onerror=()=>{thumbnail.hidden=true};
+    thumbnail.src=item.url;
+    pic.append(thumbnail,node('span',item.motion?'实况照片':video(item.file)?'视频':'照片'));
+    card.append(pic);
+    for(const [key,label] of [['name','文件名'],['annotation','备注（可选）']]) {
+      const field=node('input');field.value=item[key];field.placeholder=label;field.maxLength=key==='name'?70:1000;
+      field.setAttribute('aria-label',label);field.oninput=()=>{item[key]=field.value};card.append(field);
+    }
+    const tools=node('div');tools.className='tools';
+    for(const [delta,label] of [[-1,'上移'],[1,'下移']]) {
+      const move=node('button',label);move.disabled=!queue[index+delta];
+      move.onclick=()=>{queue.splice(index,1);queue.splice(index+delta,0,item);render()};tools.append(move);
+    }
+    if(item.motion) {
+      const split=node('button','分开');split.onclick=()=>{
+        const file=item.motion;item.motion=null;item.separate=true;
+        queue.splice(index+1,0,{file,name:stem(file.name),url:URL.createObjectURL(file),annotation:'',separate:true});render();
+      };tools.append(split);
+    }
+    const remove=node('button','移除');remove.onclick=()=>{queue.splice(index,1);URL.revokeObjectURL(item.url);render()};
+    tools.append(remove);card.append(tools);by('queue').append(card);
+  });
+  by('status').textContent=queue.length?'已选 '+queue.length+' 项，可修改文件名和备注。':'可以多选，也可以分次添加。';
+  by('submit').disabled=!queue.length;
+}
+// Keep the HEIC original. If this browser can decode it, also supply a
+// portable still for PCs without HEIC support.
+async function stillPreview(item) {
+  if(!/\.(heic|heif)$/i.test(item.file.name))return null;
+  try {
+    const image=new Image();image.src=item.url;
+    await image.decode();
+    const scale=Math.min(1,2048/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(image.naturalWidth*scale);
+    canvas.height=Math.round(image.naturalHeight*scale);
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));
+  } catch {return null}
+}
+async function send(item,n,total) {
+  const preview=await stillPreview(item);
+  return new Promise((resolve,reject)=>{
+    const form=new FormData();
+    form.append('entry',new Blob([JSON.stringify({name:item.name,annotation:item.annotation})],{type:'application/json'}),'entry.json');
+    form.append('files',item.file,item.file.name);
+    if(item.motion)form.append('files',item.motion,item.motion.name);
+    if(preview && preview.size<5*1024*1024 && preview.size+item.file.size+(item.motion?.size||0)<=350*1024*1024)
+      form.append('preview',preview,'still.jpg');
+    const xhr=new XMLHttpRequest();xhr.open('POST',location.href);
+    const label='第 '+n+' / '+total+' 项';
+    by('status').textContent=label+' · 正在发送…';
+    xhr.upload.onprogress=e=>{if(e.lengthComputable) by('status').textContent=label+' · '+(e.loaded===e.total?'电脑正在处理…':Math.floor(e.loaded/e.total*100)+'%')};
+    xhr.onload=()=>xhr.status===200?resolve():reject(new Error(xhr.responseText||'请重试'));
+    xhr.onerror=()=>reject(new Error('连接中断，请检查局域网。'));
+    xhr.send(form);
+  });
+}
+by('submit').onclick=async()=>{
+  const total=queue.length;
+  document.querySelectorAll('button,input').forEach(n=>n.disabled=true);
+  let status='';
+  try {
+    while(queue.length){
+      const item=queue[0];
+      if(item.file.size+(item.motion?item.motion.size:0)>350*1024*1024)throw new Error('单项超过 350 MB。');
+      await send(item,total-queue.length+1,total);
+      queue.shift();URL.revokeObjectURL(item.url);
+      by('queue').firstChild.remove();
+    }
+    status='已传送 '+total+' 项，请在电脑上确认保存。';
+  } catch(error){status='已发送 '+(total-queue.length)+' 项。'+error.message+' 未发送的内容已保留，可重试。'}
+  finally {
+    document.querySelectorAll('button,input').forEach(n=>n.disabled=false);render();by('status').textContent=status;
+  }
+};
+</script></body></html>

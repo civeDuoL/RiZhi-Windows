@@ -13,6 +13,12 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 .qa/
+/memory/
+**/rizhi-settings*.json
+**/rizhi-data-*.json
+**/whbr-*.json
+**/.upload-staging/
+**/.rizhi-recycle/
 
 # Electron / build outputs
 dist/
@@ -20,6 +26,9 @@ out/
 release/
 
 # Test outputs
+rizhi-backups/
+day-screen.json
+day-backups.json
 coverage/
 .nyc_output/
 

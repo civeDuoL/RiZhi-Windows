@@ -80,4 +80,13 @@ assert.equal(sevenItemReuse.duplicateItems.length, 6, '复用模板时应识别�
 assert.equal(sevenItemReuse.missingItems.length, 1, '七条模板任务只缺一条时应只新增一条。');
 assert.equal(sevenItemReuse.missingItems[0].title, '任务 7');
 
+const flexible = { title: '散步', typeId: 'life', startTime: '', endTime: '' };
+const scheduled = { ...flexible, startTime: '16:00', endTime: '17:00' };
+const allDay = { ...flexible, startTime: '00:00', endTime: '00:00' };
+const dayWithFlexible = partitionTemplateItemsForDate([flexible], [flexible, scheduled, allDay], '2026-10-27');
+assert.deepEqual(dayWithFlexible.missingItems, [scheduled, allDay]);
+assert.deepEqual(dayWithFlexible.duplicateItems, [flexible]);
+assert.deepEqual(partitionTemplateItemsForDate([], [flexible, flexible, scheduled], '2026-10-27').missingItems, [flexible, scheduled]);
+assert.deepEqual(partitionTemplateItemsForDate([], [{ ...flexible, startTime: '16:00' }], '2026-10-27').missingItems, []);
+
 console.log('autoPlanning tests passed');

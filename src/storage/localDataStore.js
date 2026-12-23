@@ -1,3 +1,5 @@
+const { revision, checkPending, assertUnchanged, replaceText, commitChanges } = require('./jsonCommit');
+const { referencedFiles, recycleRemovedMedia } = require('./mediaRecovery');
 const fsSync = require('fs');
 const fs = require('fs/promises');
 const crypto = require('crypto');
@@ -16,6 +18,21 @@ const SETTINGS_FILE_NAME = 'rizhi-settings.json';
 const SETTINGS_LOCATION_FILE_NAME = 'rizhi-settings-location.json';
 const MEDIA_MONTH_DIRECTORY_REGEX = /^\d{4}-\d{2}$/;
 
+async function assertStoragePath(app, target) {
+  if (!path.isAbsolute(target) || path.parse(target).root === target) throw new Error('存储路径无效。');
+  if (app.isPackaged) return;
+  const root = app.getPath('userData');
+  const relative = path.relative(root, target);
+  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    throw new Error('开发版只能使用独立的开发数据目录，已阻止访问外部位置。');
+  }
+  let cursor = root;
+  for (const part of relative.split(path.sep)) {
+    cursor = path.join(cursor, part);
+    if ((await statIfExists(cursor))?.isSymbolicLink()) throw new Error('开发数据目录不能包含目录联接或链接。');
+  }
+}
+
 function createDefaultData() {
   return {
     version: 2,
@@ -24,10 +41,6 @@ function createDefaultData() {
     profile: {},
     updatedAt: new Date().toISOString()
   };
-}
-
-function getDefaultDataPath(app) {
-  return getMonthlyDataPath(getDefaultMemoryDir(app), monthKeyFromDate(new Date()));
 }
 
 function getDefaultSettingsPath(app) {
@@ -57,18 +70,8 @@ function getDefaultMemoryDir(app) {
 }
 
 function getLegacyInstallMemoryDir(app) {
-  const appRoot = app.isPackaged ? path.dirname(app.getPath('exe')) : app.getAppPath();
+  const appRoot = app.isPackaged ? path.dirname(app.getPath('exe')) : app.getPath('userData');
   return path.join(appRoot, 'memory');
-}
-
-function canUseDirectory(directoryPath) {
-  try {
-    fsSync.mkdirSync(directoryPath, { recursive: true });
-    fsSync.accessSync(directoryPath, fsSync.constants.R_OK | fsSync.constants.W_OK);
-    return true;
-  } catch (error) {
-    return false;
-  }
 }
 
 async function getDataDirectory(app) {
@@ -84,10 +87,6 @@ async function getMediaDirectory(app, dataDirectory = '') {
   if (settings.mediaDirectory) return settings.mediaDirectory;
   // 媒体按月直接放入 memory/YYYY-MM/YYYY-MM-DD，和当月 JSON 在同一目录。
   return dataDirectory || await getDataDirectory(app);
-}
-
-async function getDataPath(app) {
-  return getMonthlyDataPath(await getDataDirectory(app), monthKeyFromDate(new Date()));
 }
 
 function getMonthlyDataPath(dataDirectory, monthKey) {
@@ -106,190 +105,202 @@ async function getActiveSettingsPathWithoutMigration(app) {
     getLegacySettingsLocationPath(app)
   ];
   for (const locationPath of locationPaths) {
-    try {
-      const text = await fs.readFile(locationPath, 'utf8');
-      const location = JSON.parse(text);
-      if (location.settingsFilePath && await fileExists(location.settingsFilePath)) return location.settingsFilePath;
-    } catch (error) {}
+    const location = await readDocument(locationPath);
+    if (!location) continue;
+    const target = location.settingsFilePath;
+    if (typeof target !== 'string' || !path.isAbsolute(target)) {
+      throw new Error(`存储位置配置无效：${locationPath}`);
+    }
+    await assertStoragePath(app, target);
+    if (await fileExists(target) || samePath(target, getDefaultSettingsPath(app))) return target;
+    if (isLegacyDefaultSettingsPath(target, getLegacyInstallMemoryDir(app))
+        && await fileExists(getDefaultSettingsPath(app))) return getDefaultSettingsPath(app);
+    throw new Error(`找不到已指定的设置文件，已暂停写入：${target}`);
   }
   if (await fileExists(getDefaultSettingsPath(app))) return getDefaultSettingsPath(app);
   if (await fileExists(getLegacyDefaultSettingsPath(app))) return getLegacyDefaultSettingsPath(app);
   return getDefaultSettingsPath(app);
 }
 
-async function readSettings(app) {
-  const settingsPath = await getActiveSettingsPath(app);
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
+async function readDocument(file, required = false) {
   try {
-    const text = await fs.readFile(settingsPath, 'utf8');
-    return JSON.parse(text);
+    const parsed = JSON.parse(await fs.readFile(file, 'utf8'));
+    if (!isRecord(parsed) || (parsed.profile !== undefined && !isRecord(parsed.profile))) {
+      throw new Error('invalid data');
+    }
+    return parsed;
   } catch (error) {
-    return {};
+    if (!required && error.code === 'ENOENT') return null;
+    // JSON.parse errors can contain private excerpts. Never display those.
+    throw new Error(`无法读取本地文件，已暂停写入：${file}（${error.code || '格式异常'}）`);
   }
 }
 
-async function writeSettings(app, settings) {
-  const settingsPath = await getActiveSettingsPath(app);
-  await fs.mkdir(path.dirname(settingsPath), { recursive: true });
-  await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2), 'utf8');
-  return settingsPath;
+function validateRecords(data, label) {
+  if (!isRecord(data) || !Array.isArray(data.tasks) || !Array.isArray(data.journals)
+    || data.tasks.some((task) => !isRecord(task) || !normalizeDate(task.date))
+    || data.journals.some((entry) => !isRecord(entry) || !normalizeDate(entry.dateRangeStart || entry.date)
+      || (entry.dateRangeEnd && !normalizeDate(entry.dateRangeEnd)))) {
+    throw new Error(`${label} 的任务或记录格式异常，已暂停写入。`);
+  }
+}
+
+async function validateSettingsPaths(app, settings) {
+  for (const field of ['dataDirectory', 'mediaDirectory', 'dataFilePath', 'settingsFilePath']) {
+    if (settings[field]) await assertStoragePath(app, settings[field]);
+  }
+  return settings;
+}
+
+async function readSettings(app) {
+  const file = await getActiveSettingsPath(app);
+  return validateSettingsPaths(app, (await readDocument(file, !samePath(file, getDefaultSettingsPath(app)))) || {});
+}
+
+const sessions = new WeakMap();
+const queues = new WeakMap();
+const archives = new WeakMap();
+
+function inspectSaved(app, action) {
+  return serialize(app, async () => {
+    const session = sessions.get(app);
+    if (!session?.data) throw new Error('请先完整读取日织。');
+    await verifySession(session);
+    return action(structuredClone(session.data), { ...session.paths });
+  });
+}
+
+function serialize(app, operation) {
+  const result = (queues.get(app) || Promise.resolve()).then(operation);
+  queues.set(app, result.catch(() => {}));
+  return result;
+}
+
+async function readSession(app) {
+  const paths = await getStoragePaths(app);
+  await checkPending(paths.dataDirectory);
+  const legacyPath = path.join(paths.dataDirectory, LEGACY_DATA_FILE_NAME);
+  const files = new Map();
+  const names = [paths.settingsLocationPath, paths.settingsFilePath, legacyPath, ...paths.monthlyDataFiles];
+  await Promise.all(names.map(async (file, index) => {
+    await assertStoragePath(app, file);
+    const expected = await revision(file);
+    const value = await readDocument(file, index >= 3 || Boolean(expected));
+    if (value && index >= 2) {
+      if (index === 2) {
+        if (value.tasks === undefined) value.tasks = [];
+        if (value.journals === undefined) value.journals = [];
+      }
+      validateRecords(value, file);
+    }
+    await assertUnchanged(file, expected);
+    files.set(file, { expected, value });
+  }));
+  const settings = files.get(paths.settingsFilePath).value;
+  if (settings?.legacyArchiveHash && files.get(legacyPath).value) {
+    if (await fileDigest(legacyPath) !== settings.legacyArchiveHash) {
+      throw new Error(`旧版归档在导入后有变化，请核对：${legacyPath}`);
+    }
+    files.get(legacyPath).value = null;
+  }
+  return { paths, files, legacyPath };
+}
+
+async function verifySession(session) {
+  const { paths, files } = session;
+  await checkPending(paths.dataDirectory);
+  const monthlyFiles = await listMonthlyDataFiles(paths.dataDirectory);
+  if (!isDeepStrictEqual(monthlyFiles, paths.monthlyDataFiles)) {
+    throw new Error('月度文件列表已发生变化，已暂停写入。请重新打开日织。');
+  }
+  await Promise.all(Array.from(files, ([file, state]) => assertUnchanged(file, state.expected)));
 }
 
 async function loadData(app) {
-  await migrateStorageNames(app);
-  const dataDirectory = await getDataDirectory(app);
-  const mediaDirectory = await getMediaDirectory(app, dataDirectory);
-  const settingsFilePath = await getActiveSettingsPath(app);
-  const settings = await readSettings(app);
-  const monthlyFiles = await listMonthlyDataFiles(dataDirectory);
-  const monthlyData = await readMonthlyDataFiles(monthlyFiles);
-  const legacyData = await readLegacyData(dataDirectory);
-  const data = normalizeData({
-    ...createDefaultData(),
-    tasks: dedupeById([...legacyData.tasks, ...monthlyData.tasks]),
-    journals: dedupeById([...legacyData.journals, ...monthlyData.journals]),
-    profile: {
-      ...(legacyData.profile || {}),
-      ...(monthlyData.profile || {}),
-      ...(settings.profile || {})
-    },
-    updatedAt: monthlyData.updatedAt || legacyData.updatedAt || new Date().toISOString()
-  });
-
-  return {
-    data,
-    paths: buildPaths(app, dataDirectory, settingsFilePath, monthlyFiles, mediaDirectory),
-    status: monthlyFiles.length > 0 || legacyData.hasData ? 'ok' : 'empty'
-  };
+  const session = await readSession(app);
+  const { paths, files, legacyPath } = session;
+  const settings = files.get(paths.settingsFilePath).value || {};
+  const data = createDefaultData();
+  for (const file of [legacyPath, ...paths.monthlyDataFiles]) {
+    const value = files.get(file).value;
+    if (!value) continue;
+    data.tasks.push(...value.tasks);
+    data.journals.push(...value.journals);
+    Object.assign(data.profile, value.profile || {});
+    data.updatedAt = value.updatedAt || data.updatedAt;
+  }
+  data.tasks = dedupeById(data.tasks);
+  data.journals = dedupeById(data.journals);
+  data.profile = { ...data.profile, ...settings.profile };
+  session.data = data;
+  sessions.set(app, session);
+  return { data: structuredClone(data), paths: { ...paths }, status: paths.monthlyDataFiles.length || files.get(legacyPath).value ? 'ok' : 'empty' };
 }
 
 async function saveData(app, data) {
-  await migrateStorageNames(app);
-  const dataDirectory = await getDataDirectory(app);
-  const mediaDirectory = await getMediaDirectory(app, dataDirectory);
-  const settingsFilePath = await getActiveSettingsPath(app);
+  validateRecords(data, '保存内容');
   const normalized = normalizeData(data);
+  const session = sessions.get(app) || await readSession(app);
+  await verifySession(session);
+  const { paths, files, legacyPath } = session;
+  const { dataDirectory, settingsFilePath } = paths;
+  await fs.mkdir(dataDirectory, { recursive: true });
   const updatedAt = new Date().toISOString();
   normalized.updatedAt = updatedAt;
-
-  await fs.mkdir(dataDirectory, { recursive: true });
-  await saveProfileToSettings(app, normalized.profile);
-  await writeMonthlyDataFiles(dataDirectory, normalized, updatedAt);
-
-  const monthlyFiles = await listMonthlyDataFiles(dataDirectory);
-  return {
-    data: normalized,
-    paths: buildPaths(app, dataDirectory, settingsFilePath, monthlyFiles, mediaDirectory),
-    status: 'ok'
-  };
-}
-
-async function setStorageDirectory(app, dataDirectory, currentData) {
-  await migrateStorageNames(app);
-  const oldPaths = await getStoragePaths(app);
-  const targetDirectory = path.resolve(dataDirectory);
-  if (samePath(oldPaths.dataDirectory, targetDirectory)) {
-    const result = await loadData(app);
-    return {
-      ...result,
-      migration: { from: oldPaths.dataDirectory, to: targetDirectory, skipped: true, deleted: [], cleanupWarnings: [] }
-    };
+  const changes = [];
+  const settings = files.get(settingsFilePath);
+  const nextSettings = { ...settings.value, profile: normalized.profile };
+  if (files.get(legacyPath).value) nextSettings.legacyArchiveHash = await fileDigest(legacyPath);
+  if (!isDeepStrictEqual(settings.value, nextSettings)) {
+    changes.push({ file: settingsFilePath, expected: settings.expected, value: nextSettings });
   }
-
-  const settings = await readSettings(app);
-  const sourceData = normalizeData(currentData || (await loadData(app)).data);
-  const settingsFilePath = path.join(targetDirectory, SETTINGS_FILE_NAME);
-  const locationPath = getSettingsLocationPath(app);
-  const oldDefaultMediaDirectory = oldPaths.dataDirectory;
-  const migrateDefaultMedia = samePath(oldPaths.mediaDirectory, oldDefaultMediaDirectory);
-  const targetMediaDirectory = migrateDefaultMedia
-    ? targetDirectory
-    : oldPaths.mediaDirectory;
-  const migratedData = migrateDefaultMedia
-    ? rewriteMediaRoots(sourceData, oldPaths.mediaDirectory, targetMediaDirectory)
-    : sourceData;
-  const nextSettings = {
-    ...settings,
-    dataDirectory: targetDirectory,
-    dataFilePath: undefined,
-    settingsFilePath,
-    profile: migratedData.profile
-  };
-  if (migrateDefaultMedia && settings.mediaDirectory) nextSettings.mediaDirectory = targetMediaDirectory;
-  else if (migrateDefaultMedia) delete nextSettings.mediaDirectory;
-
-  await fs.mkdir(targetDirectory, { recursive: true });
-  const migratedMediaEntries = migrateDefaultMedia
-    ? await copyManagedMediaEntries(oldPaths.mediaDirectory, targetMediaDirectory)
-    : [];
-  await writeMonthlyDataFiles(targetDirectory, migratedData, new Date().toISOString());
-  await fs.writeFile(settingsFilePath, JSON.stringify(nextSettings, null, 2), 'utf8');
-  await validateStorageTarget(targetDirectory, settingsFilePath);
-  await fs.mkdir(path.dirname(locationPath), { recursive: true });
-  await fs.writeFile(locationPath, JSON.stringify({ settingsFilePath }, null, 2), 'utf8');
-  const result = await loadData(app);
-  const cleanup = await cleanupOldStorage(oldPaths, {
-    nextSettingsFilePath: settingsFilePath,
-    migratedMediaEntries
-  });
-  return {
-    ...result,
-    migration: {
-      from: oldPaths.dataDirectory,
-      to: targetDirectory,
-      mediaMigrated: migrateDefaultMedia,
-      ...cleanup
+  const byMonth = groupByMonth(normalized, updatedAt);
+  for (const file of paths.monthlyDataFiles) {
+    const key = path.basename(file).match(DATA_FILE_REGEX)[1];
+    if (!samePath(file, getMonthlyDataPath(dataDirectory, key))) {
+      throw new Error(`存在同月的旧版文件，已暂停写入：${file}`);
     }
-  };
-}
-
-async function setMediaDirectory(app, mediaDirectory, currentData) {
-  await migrateStorageNames(app);
-  const oldPaths = await getStoragePaths(app);
-  const targetDirectory = path.resolve(mediaDirectory);
-  if (samePath(oldPaths.mediaDirectory, targetDirectory)) {
-    return {
-      data: normalizeData(currentData || (await loadData(app)).data),
-      paths: oldPaths,
-      migration: { from: oldPaths.mediaDirectory, to: targetDirectory, skipped: true, deleted: [], cleanupWarnings: [] }
-    };
+    // An intentionally emptied month is still a valid month. Never unlink a missing shard.
+    ensureMonthData(byMonth, key, normalized.profile, updatedAt);
   }
-
-  const settings = await readSettings(app);
-  const sourceData = normalizeData(currentData || (await loadData(app)).data);
-  const migratedData = rewriteMediaRoots(sourceData, oldPaths.mediaDirectory, targetDirectory);
-  await fs.mkdir(targetDirectory, { recursive: true });
-  const migratedMediaEntries = await copyManagedMediaEntries(oldPaths.mediaDirectory, targetDirectory);
-
-  try {
-    await writeSettings(app, { ...settings, mediaDirectory: targetDirectory });
-    const result = await saveData(app, migratedData);
-    const cleanup = await cleanupManagedMediaEntries(oldPaths.mediaDirectory, migratedMediaEntries);
-    return {
-      ...result,
-      migration: {
-        from: oldPaths.mediaDirectory,
-        to: targetDirectory,
-        mediaMigrated: true,
-        ...cleanup
-      }
-    };
-  } catch (error) {
-    await writeSettings(app, settings).catch(() => {});
-    throw error;
+  for (const [month, next] of byMonth) {
+    const file = getMonthlyDataPath(dataDirectory, month);
+    const previous = files.get(file);
+    if (!previous) await assertStoragePath(app, file);
+    const old = previous?.value;
+    if (old && isDeepStrictEqual(old.tasks, next.tasks) && isDeepStrictEqual(old.journals, next.journals)) continue;
+    changes.push({ file, value: { ...old, ...next }, expected: previous?.expected ?? null });
   }
+  if (changes.length) await archives.get(app)?.beforeSave(session.data, normalized, paths);
+  await commitChanges(dataDirectory, changes);
+  session.data = structuredClone(normalized);
+  if (nextSettings.legacyArchiveHash) files.get(legacyPath).value = null;
+  for (const { file, value } of changes) {
+    files.set(file, { expected: await revision(file), value: structuredClone(value) });
+  }
+  paths.monthlyDataFiles = Array.from(byMonth.keys(), (key) => getMonthlyDataPath(dataDirectory, key)).sort();
+  sessions.set(app, session);
+  return { data: normalized, paths: { ...paths }, status: 'ok' };
 }
 
 async function previewStorageRoot(app, storageRoot, currentData) {
   await migrateStorageNames(app);
+  if (sessions.has(app)) await verifySession(sessions.get(app));
   const oldPaths = await getStoragePaths(app);
   const targetRoot = path.resolve(storageRoot);
+  await assertStoragePath(app, targetRoot);
+  await checkPending(targetRoot);
   if (samePath(oldPaths.dataDirectory, targetRoot)) {
     return { from: oldPaths.dataDirectory, to: targetRoot, skipped: true, added: { tasks: 0, journals: 0, files: 0 }, conflicts: [] };
   }
   assertNonNestedMigrationPaths(oldPaths.dataDirectory, targetRoot);
   const sourceData = normalizeData(currentData || (await loadData(app)).data);
   const target = await readStorageDirectoryStrict(targetRoot);
+  await validateSettingsPaths(app, target.settings);
   const conflicts = [];
   if (target.settings.mediaDirectory && !samePath(target.settings.mediaDirectory, targetRoot)) {
     conflicts.push(`目标设置使用独立媒体目录 ${target.settings.mediaDirectory}，迁移后继续保留该路径`);
@@ -340,6 +351,7 @@ async function setStorageRoot(app, storageRoot, currentData) {
   );
   const sourceSettings = await readSettings(app);
   const nextSettings = mergeMissingValues(migrationSettings(target.settings), migrationSettings(sourceSettings), '设置', conflicts);
+  if (target.settings.legacyArchiveHash) nextSettings.legacyArchiveHash = target.settings.legacyArchiveHash;
   nextSettings.profile = merged.data.profile;
   nextSettings.dataDirectory = targetRoot;
   nextSettings.dataFilePath = undefined;
@@ -367,7 +379,7 @@ async function setStorageRoot(app, storageRoot, currentData) {
     || !isDeepStrictEqual(latestTarget.settings, target.settings)) {
     throw new Error('目标数据在迁移过程中发生变化，迁移已停止，请重新选择。');
   }
-  await writeMonthlyDataFiles(targetRoot, merged.data, new Date().toISOString(), { preserveExistingMonths: true });
+  await writeMonthlyDataFiles(targetRoot, merged.data, new Date().toISOString());
   const settingsFilePath = path.join(targetRoot, SETTINGS_FILE_NAME);
   await backupExistingFile(settingsFilePath);
   await writeJsonAtomically(settingsFilePath, nextSettings);
@@ -392,7 +404,11 @@ async function setStorageRoot(app, storageRoot, currentData) {
 async function readStorageDirectoryStrict(directory) {
   const settingsPath = path.join(directory, SETTINGS_FILE_NAME);
   const settings = await readOptionalJsonStrict(settingsPath) || {};
-  const legacy = await readOptionalJsonStrict(path.join(directory, LEGACY_DATA_FILE_NAME));
+  const legacyFile = path.join(directory, LEGACY_DATA_FILE_NAME);
+  if (settings.legacyArchiveHash && await fileExists(legacyFile) && await fileDigest(legacyFile) !== settings.legacyArchiveHash) {
+    throw new Error('目标旧版数据文件在导入后有变化，已暂停合并。');
+  }
+  const legacy = settings.legacyArchiveHash ? null : await readOptionalJsonStrict(legacyFile);
   const monthlyFiles = await listMonthlyDataFiles(directory);
   const shards = await Promise.all(monthlyFiles.map((filePath) => readOptionalJsonStrict(filePath)));
   const combined = createDefaultData();
@@ -415,7 +431,7 @@ async function readStorageDirectoryStrict(directory) {
 }
 
 function migrationSettings(settings) {
-  const { dataDirectory, dataFilePath, settingsFilePath, mediaDirectory, ...content } = settings || {};
+  const { dataDirectory, dataFilePath, settingsFilePath, mediaDirectory, legacyArchiveHash, ...content } = settings || {};
   return content;
 }
 
@@ -504,7 +520,8 @@ async function walkStorageFiles(sourceRoot, targetRoot, options, copy) {
     const source = path.join(sourceRoot, relative);
     const entries = await fs.readdir(source, { withFileTypes: true });
     for (const entry of entries) {
-      if (!relative && (entry.name === 'models' || entry.name === '.upload-staging')) continue;
+      if (!relative && ['models', '.upload-staging', '.rizhi-recycle', SETTINGS_LOCATION_FILE_NAME, LEGACY_SETTINGS_LOCATION_FILE_NAME].includes(entry.name)) continue;
+      if (entry.name.endsWith('.previous.bak')) continue;
       if (!relative && options.mediaOnly && !MEDIA_MONTH_DIRECTORY_REGEX.test(entry.name)) continue;
       if (entry.name === SETTINGS_FILE_NAME || entry.name === LEGACY_SETTINGS_FILE_NAME
         || entry.name === LEGACY_DATA_FILE_NAME || DATA_FILE_REGEX.test(entry.name)) continue;
@@ -584,61 +601,7 @@ async function backupExistingFile(filePath) {
 }
 
 async function writeJsonAtomically(filePath, value) {
-  const temporary = `${filePath}.${crypto.randomUUID()}.tmp`;
-  try {
-    await fs.writeFile(temporary, JSON.stringify(value, null, 2), { encoding: 'utf8', flag: 'wx' });
-    await fs.rename(temporary, filePath);
-  } finally {
-    await fs.rm(temporary, { force: true }).catch(() => {});
-  }
-}
-
-async function moveRemainingDirectoryContents(sourceRoot, targetRoot) {
-  const deleted = [];
-  const cleanupWarnings = [];
-  if (samePath(sourceRoot, targetRoot) || !(await fileExists(sourceRoot))) return { deleted, cleanupWarnings };
-
-  const entries = await fs.readdir(sourceRoot, { withFileTypes: true });
-  await fs.mkdir(targetRoot, { recursive: true });
-  for (const entry of entries) {
-    const source = path.join(sourceRoot, entry.name);
-    const target = path.join(targetRoot, entry.name);
-    try {
-      await moveEntryPreservingStructure(source, target);
-      deleted.push(source);
-    } catch (error) {
-      cleanupWarnings.push(`${source}：${error.message || String(error)}`);
-    }
-  }
-  await attemptCleanup(() => removeDirectoryIfEmpty(sourceRoot, deleted), cleanupWarnings);
-  return { deleted, cleanupWarnings };
-}
-
-async function moveEntryPreservingStructure(source, target) {
-  const sourceStat = await fs.lstat(source);
-  if (sourceStat.isSymbolicLink()) throw new Error('不迁移符号链接');
-  const targetStat = await statIfExists(target);
-
-  if (sourceStat.isDirectory()) {
-    if (targetStat && !targetStat.isDirectory()) throw new Error('目标位置存在同名文件');
-    await fs.mkdir(target, { recursive: true });
-    for (const entry of await fs.readdir(source, { withFileTypes: true })) {
-      await moveEntryPreservingStructure(path.join(source, entry.name), path.join(target, entry.name));
-    }
-    await fs.rmdir(source);
-    return;
-  }
-
-  if (!sourceStat.isFile()) throw new Error('不迁移特殊文件');
-  if (targetStat) throw new Error('目标位置存在同名内容');
-  await fs.mkdir(path.dirname(target), { recursive: true });
-  try {
-    await fs.rename(source, target);
-  } catch (error) {
-    if (error.code !== 'EXDEV') throw error;
-    await fs.copyFile(source, target, fsSync.constants.COPYFILE_EXCL);
-    await fs.unlink(source);
-  }
+  await replaceText(filePath, JSON.stringify(value, null, 2));
 }
 
 async function statIfExists(targetPath) {
@@ -673,21 +636,6 @@ function rewriteMediaRoots(data, oldRoot, newRoot, renamed = {}) {
   };
 }
 
-async function copyManagedMediaEntries(sourceRoot, targetRoot) {
-  if (samePath(sourceRoot, targetRoot) || !(await fileExists(sourceRoot))) return [];
-  assertNonNestedMigrationPaths(sourceRoot, targetRoot);
-  const entries = await fs.readdir(sourceRoot, { withFileTypes: true });
-  const managedEntries = entries.filter((entry) => entry.isDirectory() && MEDIA_MONTH_DIRECTORY_REGEX.test(entry.name));
-  await fs.mkdir(targetRoot, { recursive: true });
-  for (const entry of managedEntries) {
-    await fs.cp(path.join(sourceRoot, entry.name), path.join(targetRoot, entry.name), {
-      recursive: true,
-      force: true
-    });
-  }
-  return managedEntries.map((entry) => entry.name);
-}
-
 function assertNonNestedMigrationPaths(sourceRoot, targetRoot) {
   const source = path.resolve(sourceRoot);
   const target = path.resolve(targetRoot);
@@ -705,55 +653,6 @@ async function validateStorageTarget(dataDirectory, settingsFilePath) {
   for (const filePath of monthlyFiles) JSON.parse(await fs.readFile(filePath, 'utf8'));
 }
 
-async function cleanupOldStorage(oldPaths, options = {}) {
-  const deleted = [];
-  const cleanupWarnings = [];
-  await attemptCleanup(() => removeMonthlyDataFiles(oldPaths.dataDirectory, deleted), cleanupWarnings);
-  await attemptCleanup(() => removeFileIfExists(path.join(oldPaths.dataDirectory, LEGACY_DATA_FILE_NAME), deleted), cleanupWarnings);
-  await attemptCleanup(() => removeFileIfExists(path.join(oldPaths.dataDirectory, LEGACY_SETTINGS_FILE_NAME), deleted), cleanupWarnings);
-  if (!samePath(oldPaths.settingsFilePath, options.nextSettingsFilePath)) {
-    await attemptCleanup(() => removeFileIfExists(oldPaths.settingsFilePath, deleted), cleanupWarnings);
-  }
-  if (options.migratedMediaEntries && options.migratedMediaEntries.length > 0) {
-    const mediaCleanup = await cleanupManagedMediaEntries(oldPaths.mediaDirectory, options.migratedMediaEntries);
-    deleted.push(...mediaCleanup.deleted);
-    cleanupWarnings.push(...mediaCleanup.cleanupWarnings);
-  }
-  await attemptCleanup(() => removeDirectoryIfEmpty(oldPaths.mediaDirectory, deleted), cleanupWarnings);
-  await attemptCleanup(() => removeDirectoryIfEmpty(oldPaths.dataDirectory, deleted), cleanupWarnings);
-  return { deleted, cleanupWarnings };
-}
-
-async function cleanupManagedMediaEntries(sourceRoot, entryNames) {
-  const deleted = [];
-  const cleanupWarnings = [];
-  for (const entryName of entryNames) {
-    await attemptCleanup(
-      () => removeDirectoryIfExists(path.join(sourceRoot, entryName), deleted),
-      cleanupWarnings
-    );
-  }
-  await attemptCleanup(() => removeDirectoryIfEmpty(sourceRoot, deleted), cleanupWarnings);
-  return { deleted, cleanupWarnings };
-}
-
-async function attemptCleanup(action, warnings) {
-  try {
-    await action();
-  } catch (error) {
-    warnings.push(error.message || String(error));
-  }
-}
-
-async function removeDirectoryIfEmpty(directoryPath, deleted) {
-  try {
-    await fs.rmdir(directoryPath);
-    deleted.push(directoryPath);
-  } catch (error) {
-    if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error;
-  }
-}
-
 function samePath(firstPath, secondPath) {
   const normalizeForComparison = (value) => {
     const resolved = path.normalize(path.resolve(value || ''));
@@ -762,27 +661,24 @@ function samePath(firstPath, secondPath) {
   return normalizeForComparison(firstPath) === normalizeForComparison(secondPath);
 }
 
-async function resetData(app, data = createDefaultData(), options = {}) {
-  await migrateStorageNames(app);
-  const dataDirectory = await getDataDirectory(app);
-  const mediaDirectory = await getMediaDirectory(app, dataDirectory);
-  const deleted = [];
-  const clearMedia = Boolean(options && options.clearMedia);
-  const normalized = normalizeData(data);
+function savedJournals(app) {
+  const session = sessions.get(app);
+  return session ? [session.legacyPath, ...session.paths.monthlyDataFiles]
+    .flatMap((file) => session.files.get(file)?.value?.journals || []) : [];
+}
 
-  await removeMonthlyDataFiles(dataDirectory, deleted);
-  await removeFileIfExists(path.join(dataDirectory, LEGACY_DATA_FILE_NAME), deleted);
-  if (clearMedia && !samePath(mediaDirectory, dataDirectory)) {
-    await removeDirectoryIfExists(mediaDirectory, deleted);
-  }
-  await removeDirectoryIfExists(path.join(dataDirectory, '.upload-staging'), deleted);
-  const result = await saveData(app, normalized);
+function isRecordedMedia(app, root, relativePath) {
+  const session = sessions.get(app);
+  if (!session || !app.isPackaged) return false;
+  const file = path.resolve(root, relativePath.replace(/^images[\\/]/, ''));
+  return referencedFiles(savedJournals(app), session.paths).has(process.platform === 'win32' ? file.toLowerCase() : file);
+}
 
-  return {
-    ...result,
-    deleted,
-    status: 'reset'
-  };
+async function resetData(app, data, options = {}) {
+  const before = options.clearMedia ? savedJournals(app) : [];
+  const result = await saveData(app, data);
+  const retainedFiles = before.length ? await recycleRemovedMedia(before, data.journals, result.paths) : [];
+  return { ...result, retainedFiles, deleted: [], status: 'reset' };
 }
 
 async function getStoragePaths(app) {
@@ -813,6 +709,10 @@ function buildPaths(app, dataDirectory, settingsFilePath, monthlyFiles = [], med
 async function listMonthlyDataFiles(dataDirectory) {
   try {
     const entries = await fs.readdir(dataDirectory, { withFileTypes: true });
+    if (entries.some((entry) => entry.isSymbolicLink()
+      && (MEDIA_MONTH_DIRECTORY_REGEX.test(entry.name) || DATA_FILE_REGEX.test(entry.name)))) {
+      throw new Error('月度数据位置存在目录联接或链接，已停止自动读写，请先核对路径。');
+    }
     const files = entries
       .filter((entry) => entry.isDirectory() && /^\d{4}-\d{2}$/.test(entry.name))
       .map((entry) => path.join(dataDirectory, entry.name, `${DATA_FILE_PREFIX}${entry.name}.json`));
@@ -829,17 +729,16 @@ async function listMonthlyDataFiles(dataDirectory) {
   }
 }
 
-let storageMigrationPromise = null;
+const migrations = new WeakMap();
 
-async function migrateStorageNames(app) {
-  if (!storageMigrationPromise) {
-    storageMigrationPromise = migrateStorageNamesOnce(app).catch((error) => {
-      storageMigrationPromise = null;
+function migrateStorageNames(app) {
+  if (!migrations.has(app)) {
+    migrations.set(app, migrateStorageNamesOnce(app).catch((error) => {
+      migrations.delete(app);
       throw error;
-    });
+    }));
   }
-
-  return storageMigrationPromise;
+  return migrations.get(app);
 }
 
 async function migrateStorageNamesOnce(app) {
@@ -847,10 +746,10 @@ async function migrateStorageNamesOnce(app) {
   const legacyInstallMemoryDir = getLegacyInstallMemoryDir(app);
   const oldDefaultSettingsPath = getLegacyDefaultSettingsPath(app);
   const newDefaultSettingsPath = getDefaultSettingsPath(app);
-  const previousLocationPath = getPreviousSettingsLocationPath(app);
-  const oldLocationPath = getLegacySettingsLocationPath(app);
   const newLocationPath = getSettingsLocationPath(app);
 
+  await assertStoragePath(app, defaultMemoryDir);
+  await checkPending(defaultMemoryDir);
   await migrateDefaultMemoryFiles(legacyInstallMemoryDir, defaultMemoryDir);
   await renameFileIfNeeded(oldDefaultSettingsPath, newDefaultSettingsPath);
 
@@ -864,12 +763,9 @@ async function migrateStorageNamesOnce(app) {
     activeSettingsPath = renamedSettingsPath;
   }
 
-  let settings = {};
-  try {
-    settings = JSON.parse(await fs.readFile(activeSettingsPath, 'utf8'));
-  } catch (error) {
-    settings = {};
-  }
+  const settings = (await readDocument(activeSettingsPath)) || {};
+  await validateSettingsPaths(app, settings);
+  await checkPending(settings.dataDirectory || defaultMemoryDir);
 
   if (settings.settingsFilePath && path.basename(settings.settingsFilePath) === LEGACY_SETTINGS_FILE_NAME) {
     const renamedSettingsPath = path.join(path.dirname(settings.settingsFilePath), SETTINGS_FILE_NAME);
@@ -884,7 +780,12 @@ async function migrateStorageNamesOnce(app) {
 
   const dataDirectory = settings.dataDirectory || (settings.dataFilePath ? path.dirname(settings.dataFilePath) : defaultMemoryDir);
   if (settings.dataFilePath) {
-    settings.dataFilePath = undefined;
+    settings.dataDirectory = dataDirectory;
+    delete settings.dataFilePath;
+  }
+  await assertStoragePath(app, dataDirectory);
+  if (!samePath(dataDirectory, defaultMemoryDir) && !(await fileExists(dataDirectory))) {
+    throw new Error(`找不到原数据目录，已暂停写入：${dataDirectory}`);
   }
 
   // 已有版本的附件在 memory/images 中。保留该根目录的显式设置，确保
@@ -901,8 +802,7 @@ async function migrateStorageNamesOnce(app) {
 
   await fs.mkdir(defaultMemoryDir, { recursive: true });
   await writeJsonFileIfChanged(newLocationPath, { settingsFilePath: activeSettingsPath });
-  if (!samePath(previousLocationPath, newLocationPath)) await removeFileIfExists(previousLocationPath, []);
-  await removeFileIfExists(oldLocationPath, []);
+  // Keep earlier location pointers intact for recovery.
   await renameLegacyMonthlyDataFiles(dataDirectory);
   await moveMonthlyDataFilesIntoMonthDirectories(dataDirectory);
 }
@@ -987,13 +887,14 @@ async function moveMonthlyDataFilesIntoMonthDirectories(dataDirectory) {
 
 async function renameFileIfNeeded(oldPath, newPath) {
   if (oldPath === newPath || !(await fileExists(oldPath)) || (await fileExists(newPath))) return;
+  if ((await statIfExists(path.dirname(newPath)))?.isSymbolicLink()) throw new Error('请先核对旧数据的迁移位置。');
   await fs.mkdir(path.dirname(newPath), { recursive: true });
   try {
     await fs.rename(oldPath, newPath);
   } catch (error) {
     if (error.code !== 'EXDEV') throw error;
-    await fs.copyFile(oldPath, newPath);
-    await fs.unlink(oldPath);
+    await fs.copyFile(oldPath, newPath, fsSync.constants.COPYFILE_EXCL);
+    if (!(await sameFileContent(oldPath, newPath))) throw new Error('旧版文件复制后校验失败，请保留原目录。');
   }
 }
 
@@ -1002,24 +903,11 @@ async function moveFileIfNeeded(oldPath, newPath) {
 }
 
 async function writeJsonFileIfChanged(filePath, data) {
-  const text = JSON.stringify(data, null, 2);
-  try {
-    const existing = await fs.readFile(filePath, 'utf8');
-    if (existing === text) return;
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      if (error.code === 'EPERM' || error.code === 'EACCES') return;
-      throw error;
-    }
-  }
-
-  try {
-    await fs.mkdir(path.dirname(filePath), { recursive: true });
-    await fs.writeFile(filePath, text, 'utf8');
-  } catch (error) {
-    if ((error.code === 'EPERM' || error.code === 'EACCES') && (await fileExists(filePath))) return;
-    throw error;
-  }
+  const old = await readDocument(filePath);
+  if (isDeepStrictEqual(old, data)) return;
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  if (old) await backupExistingFile(filePath);
+  await writeJsonAtomically(filePath, data);
 }
 
 async function fileExists(filePath) {
@@ -1027,59 +915,13 @@ async function fileExists(filePath) {
     await fs.access(filePath);
     return true;
   } catch (error) {
-    return false;
+    if (error.code === 'ENOENT') return false;
+    throw error;
   }
 }
 
-async function readMonthlyDataFiles(filePaths) {
-  const combined = createDefaultData();
-
-  const monthlyShards = await Promise.all(filePaths.map(async (filePath) => {
-    try {
-      const text = await fs.readFile(filePath, 'utf8');
-      return normalizeData(JSON.parse(text));
-    } catch (error) {
-      // Ignore unreadable monthly shards so one damaged month does not block startup.
-      return null;
-    }
-  }));
-
-  // Promise.all preserves filePaths order, so profile precedence remains the
-  // same as the former sequential reader while disk waits can overlap.
-  for (const data of monthlyShards) {
-    if (!data) continue;
-    combined.tasks.push(...data.tasks);
-    combined.journals.push(...data.journals);
-    combined.profile = { ...combined.profile, ...data.profile };
-    combined.updatedAt = data.updatedAt || combined.updatedAt;
-  }
-
-  combined.tasks = dedupeById(combined.tasks);
-  combined.journals = dedupeById(combined.journals);
-  return combined;
-}
-
-async function readLegacyData(dataDirectory) {
-  const filePath = path.join(dataDirectory, LEGACY_DATA_FILE_NAME);
-
-  try {
-    const text = await fs.readFile(filePath, 'utf8');
-    return {
-      ...normalizeData(JSON.parse(text)),
-      hasData: true
-    };
-  } catch (error) {
-    return {
-      ...createDefaultData(),
-      hasData: false
-    };
-  }
-}
-
-async function writeMonthlyDataFiles(dataDirectory, data, updatedAt, options = {}) {
-  const existingFiles = await listMonthlyDataFiles(dataDirectory);
+function groupByMonth(data, updatedAt) {
   const byMonth = new Map();
-
   data.tasks.forEach((task) => {
     collectDateMonths(task.date).forEach((monthKey) => {
       ensureMonthData(byMonth, monthKey, data.profile, updatedAt).tasks.push(task);
@@ -1093,28 +935,21 @@ async function writeMonthlyDataFiles(dataDirectory, data, updatedAt, options = {
     });
   });
 
-  for (const [monthKey, monthData] of byMonth.entries()) {
-    const filePath = getMonthlyDataPath(dataDirectory, monthKey);
+  for (const monthData of byMonth.values()) {
     monthData.tasks = dedupeById(monthData.tasks);
     monthData.journals = dedupeById(monthData.journals);
-    await fs.mkdir(path.dirname(filePath), { recursive: true });
-    if (options.preserveExistingMonths) {
-      const existing = await readOptionalJsonStrict(filePath);
-      if (existing) {
-        await backupExistingFile(filePath);
-        Object.assign(monthData, { ...existing, ...monthData });
-      }
-    }
-    if (options.preserveExistingMonths) await writeJsonAtomically(filePath, monthData);
-    else await fs.writeFile(filePath, JSON.stringify(monthData, null, 2), 'utf8');
   }
+  return byMonth;
+}
 
-  if (options.preserveExistingMonths) return;
-  const activeFileNames = new Set(Array.from(byMonth.keys()).map((monthKey) => `${DATA_FILE_PREFIX}${monthKey}.json`));
-  for (const filePath of existingFiles) {
-    if (!activeFileNames.has(path.basename(filePath))) {
-      await removeFileIfExists(filePath, []);
-    }
+async function writeMonthlyDataFiles(dataDirectory, data, updatedAt) {
+  validateRecords(data, '迁移内容');
+  for (const [month, monthData] of groupByMonth(data, updatedAt)) {
+    const file = getMonthlyDataPath(dataDirectory, month);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    const existing = await readOptionalJsonStrict(file);
+    if (existing) await backupExistingFile(file);
+    await writeJsonAtomically(file, { ...existing, ...monthData });
   }
 }
 
@@ -1131,39 +966,6 @@ function ensureMonthData(byMonth, monthKey, profile, updatedAt) {
   }
 
   return byMonth.get(monthKey);
-}
-
-async function saveProfileToSettings(app, profile) {
-  const settings = await readSettings(app);
-  await writeSettings(app, {
-    ...settings,
-    profile
-  });
-}
-
-async function removeMonthlyDataFiles(dataDirectory, deleted) {
-  const monthlyFiles = await listMonthlyDataFiles(dataDirectory);
-  for (const filePath of monthlyFiles) {
-    await removeFileIfExists(filePath, deleted);
-  }
-}
-
-async function removeFileIfExists(filePath, deleted) {
-  try {
-    await fs.unlink(filePath);
-    deleted.push(filePath);
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-}
-
-async function removeDirectoryIfExists(directoryPath, deleted) {
-  try {
-    await fs.rm(directoryPath, { recursive: true, force: true });
-    deleted.push(directoryPath);
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
 }
 
 function normalizeData(data) {
@@ -1250,12 +1052,15 @@ function parseLocalDate(date) {
 }
 
 module.exports = {
+  inspectSaved,
+  setArchive: (app, archive) => archives.set(app, archive),
   createDefaultData,
+  isRecordedMedia,
   getDefaultMemoryDir,
   getStoragePaths,
-  loadData,
-  resetData,
-  saveData,
-  setStorageRoot,
-  previewStorageRoot
+  loadData: (app) => serialize(app, () => loadData(app)),
+  resetData: (app, data, options) => serialize(app, () => resetData(app, data, options)),
+  saveData: (app, data) => serialize(app, () => saveData(app, data)),
+  setStorageRoot: (app, root, data) => serialize(app, () => setStorageRoot(app, root, data)),
+  previewStorageRoot: (app, root, data) => serialize(app, () => previewStorageRoot(app, root, data))
 };

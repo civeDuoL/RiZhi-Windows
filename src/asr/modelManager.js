@@ -209,6 +209,9 @@ class AsrModelManager {
           };
           this.notifyProgress(onProgress, this.createStatusResponse({ isReady: false }));
         });
+        if (asset.sha256 && await sha256File(destination) !== asset.sha256) {
+          throw new AsrModelManagerError('ASR_MODEL_CHECKSUM_FAILED', '模型下载包校验失败，未安装。');
+        }
         completedBytes += Number(asset.sizeBytes || 0);
       }
 

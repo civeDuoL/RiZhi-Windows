@@ -540,7 +540,43 @@ function spanFromMatch(match) {
   return { start: match.index, end: match.index + match[0].length };
 }
 
+// Dictation can mix dated ranges and loose ideas. Keep incomplete times in
+// the title so that a partial clock is never silently turned into a schedule.
+function parseDictatedTasks(text, options = {}) {
+  const reference = normalizeReferenceDate(options.referenceDate);
+  if (!reference) throw new Error('请先选择任务日期。');
+  let day = formatDate(reference);
+  const tasks = [];
+  let pending = '';
+  for (const part of String(text).split(/(?:[\n，,。；;、！？!?]+|然后|接着|还有|下一项)/)) {
+    const sentence = part.trim().replace(/^(?:再|先)(?=去|把|给|做|买|写|看|读)/, '');
+    if (!sentence) continue;
+    const date = parseDate(sentence, reference, []);
+    if (date.value) day = date.value;
+    const value = (pending + removeSpans(sentence, date.spans)).trim();
+    pending = '';
+    if (!value) continue;
+    const ranges = extractTimeRanges(value);
+    if (!ranges.length) {
+      tasks.push({ date: day, title: value, startTime: '', endTime: '' });
+      continue;
+    }
+    for (const [index, range] of ranges.entries()) {
+      const prefix = index === 0 ? value.slice(0, range.start).trim().replace(/^(?:在|从|我要|请帮我安排)$/, '') : '';
+      const title = (prefix + value.slice(range.end, ranges[index + 1]?.start)).trim();
+      if (!title && index === ranges.length - 1) {
+        pending = value.slice(range.start);
+        continue;
+      }
+      tasks.push({ date: day, title, startTime: range.startTime, endTime: range.endTime });
+    }
+  }
+  if (pending) tasks.push({ date: day, title: pending, startTime: '', endTime: '' });
+  return { tasks };
+}
+
 module.exports = {
+  parseDictatedTasks,
   parseTaskText,
   parseTaskTextList
 };

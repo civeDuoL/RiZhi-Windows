@@ -3,9 +3,7 @@
 const { isMainThread, parentPort } = require('worker_threads');
 const sherpa = require('sherpa-onnx');
 
-// Qwen3-ASR is an offline recognizer. Realtime audio is segmented locally with
-// Silero VAD and each completed segment is decoded exactly once. This avoids
-// retaining or repeatedly decoding a full microphone recording.
+// Local Silero VAD bounds inference for both live input and saved journal audio.
 function createAsrWorkerRuntime(port) {
   if (!port || typeof port.on !== 'function' || typeof port.postMessage !== 'function') {
     throw new TypeError('ASR Worker 需要一个 MessagePort。');
@@ -45,15 +43,15 @@ function createAsrWorkerRuntime(port) {
 
   function requireRecognizer() {
     if (recognizer && recognizer.handle) return;
-    const error = new Error('Qwen3-ASR 模型尚未成功加载。');
+    const error = new Error('离线语音模型尚未成功加载。');
     error.code = 'ASR_MODEL_NOT_READY';
     throw error;
   }
 
   function createRecognizer(runtimeConfig) {
     const files = runtimeConfig && runtimeConfig.files;
-    if (!runtimeConfig || runtimeConfig.modelKind !== 'qwen3Asr' || !files) {
-      const error = new Error('当前 ASR Worker 只支持已配置的 Qwen3-ASR 离线模型。');
+    if (!runtimeConfig || !['qwen3Asr', 'senseVoice'].includes(runtimeConfig.modelKind) || !files) {
+      const error = new Error('不支持此离线语音模型。');
       error.code = 'ASR_UNSUPPORTED_MODEL';
       throw error;
     }
@@ -64,14 +62,19 @@ function createAsrWorkerRuntime(port) {
         featureDim: runtimeConfig.featureDim
       },
       modelConfig: {
-        qwen3Asr: {
-          convFrontend: files.convFrontend,
-          encoder: files.encoder,
-          decoder: files.decoder,
-          tokenizer: files.tokenizer,
-          ...(runtimeConfig.decoding || {})
-        },
-        tokens: '',
+        ...(runtimeConfig.modelKind === 'senseVoice' ? {
+          senseVoice: { model: files.model, language: 'zh', useInverseTextNormalization: 1 },
+          tokens: files.tokens
+        } : {
+          qwen3Asr: {
+            convFrontend: files.convFrontend,
+            encoder: files.encoder,
+            decoder: files.decoder,
+            tokenizer: files.tokenizer,
+            ...(runtimeConfig.decoding || {})
+          },
+          tokens: ''
+        }),
         numThreads: runtimeConfig.numThreads,
         provider: runtimeConfig.provider,
         debug: 0
@@ -154,12 +157,22 @@ function createAsrWorkerRuntime(port) {
     return transcriptSegments.join('').trim();
   }
 
-  function decodeReadyVadSegments(emitPartial) {
+  function decodeReadyVadSegments(emitPartial, recording = null) {
     requireVad();
     while (!vad.isEmpty()) {
       const segment = vad.front();
       vad.pop();
-      const decoded = decodeSamples(segment.samples, modelStatus.runtimeConfig.sampleRate);
+      const rate = modelStatus.runtimeConfig.sampleRate;
+      let samples = segment.samples;
+      if (recording) {
+        // Recover soft onsets just before the VAD threshold without repeating
+        // speech at the boundary of consecutive segments.
+        const from = Math.max(recording.previousEnd, segment.start - Math.round(rate * 0.4));
+        const end = segment.start + segment.samples.length;
+        samples = recording.samples.slice(from, end);
+        recording.previousEnd = end;
+      }
+      const decoded = decodeSamples(samples, rate);
       const text = String(decoded.result.text || '').trim();
       if (text) transcriptSegments.push(text);
       if (emitPartial) {
@@ -234,7 +247,7 @@ function createAsrWorkerRuntime(port) {
           recognizer = createRecognizer(modelStatus.runtimeConfig);
           vad = createVad(modelStatus.runtimeConfig);
           if (!recognizer || !recognizer.handle || !vad || !vad.handle) {
-            const error = new Error('sherpa-onnx 无法创建 Qwen3-ASR 或 VAD 运行时。');
+            const error = new Error('无法加载离线语音模型或语音检测器。');
             error.code = 'ASR_MODEL_LOAD_FAILED';
             throw error;
           }
@@ -250,10 +263,34 @@ function createAsrWorkerRuntime(port) {
         return;
       }
 
+      if (type === 'transcribe') {
+        requireInitialized();
+        requireRecognizer();
+        requireVad();
+        const { samples } = message;
+        const { sampleRate, realtime } = modelStatus.runtimeConfig;
+        if (isRecording || !(samples instanceof Float32Array) || !samples.length
+          || samples.length > sampleRate * realtime.maxRecordingDurationSeconds) throw new Error('无法转写这段录音。');
+        clearRecording();
+        const recording = { samples, previousEnd: 0 };
+        try {
+          for (let i = 0; i < samples.length; i += 1600) {
+            vad.acceptWaveform(samples.subarray(i, i + 1600));
+            decodeReadyVadSegments(false, recording);
+          }
+          vad.flush();
+          decodeReadyVadSegments(false, recording);
+          postResponse(requestId, { text: getTranscript() });
+        } finally {
+          clearRecording();
+        }
+        return;
+      }
+
       if (type === 'start') {
         requireInitialized();
         if (!modelStatus || !modelStatus.isReady) {
-          const error = new Error('ASR 模型文件尚未就绪。请确认 Qwen3-ASR 文件和 silero_vad.onnx 都已放入模型目录。');
+          const error = new Error('请确认离线语音模型和 silero_vad.onnx 都已放入模型目录。');
           error.code = 'ASR_MODEL_NOT_READY';
           throw error;
         }

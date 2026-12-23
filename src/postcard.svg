@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 124" fill="none" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#f9d39e"/><stop offset="1" stop-color="#f6ebcc"/>
+    </linearGradient>
+  </defs>
+  <path fill="#b2ccc0" d="M0 78Q56 68 112 85T231 79T369 82T495 86Q570 68 640 48V124H0Z"/>
+  <path fill="url(#water)" d="M0 90H640V124H0Z"/>
+  <path fill="#749e89" d="M0 54Q76 87 148 87T295 109L343 124H0ZM448 96Q493 81 549 79T640 60V124H404Q493 111 543 104Q560 101 448 96Z"/>
+  <path fill="#427967" d="M0 71Q48 79 81 98T226 124H0ZM480 124Q518 110 560 109T640 84V124Z"/>
+  <g fill="#427967">
+    <path d="M33 84l8-30 9 33M44 87l12-47 10 56M65 94l8-29 9 34M8 81l7-24 10 25M572 113l10-45 12 39M593 107l7-26 9 25M610 106l11-60 12 54"/>
+  </g>
+  <path stroke="#fff9dd" stroke-width="2.3" stroke-linecap="round" d="M359 95h33m-68 6h47m-15 6h63m-107 6h41m32 4h30"/>
+  <g stroke="#496e5a" stroke-linecap="round" stroke-width="2">
+    <path d="M248 42q9-2 13 5 3-8 12-10M297 21q7 0 9 5 2-6 9-8M272 61q5-1 8 3 2-5 8-6"/>
+  </g>
+</svg>

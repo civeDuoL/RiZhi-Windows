@@ -75,6 +75,7 @@ const {
 const emptyState = document.querySelector('#emptyState');
 const taskWorkspace = document.querySelector('#taskWorkspace');
 const taskList = document.querySelector('#taskList');
+const taskListFooter = document.querySelector('#taskListFooter');
 const taskDurationSummary = document.querySelector('#taskDurationSummary');
 const statusBox = document.querySelector('#statusBox');
 const taskReviewNavigator = document.querySelector('#taskReviewNavigator');
@@ -89,10 +90,7 @@ const templateMenuModal = document.querySelector('#templateMenuModal');
 const createTaskWorkbenchCard = templateMenuModal && templateMenuModal.querySelector('.modal-card');
 const closeTemplateMenuModalButton = document.querySelector('#closeTemplateMenuModalButton');
 const reuseTemplateFromMenuButton = document.querySelector('#reuseTemplateFromMenuButton');
-const createTasksManualButton = document.querySelector('#createTasksManualButton');
 const createTaskDetailPanel = document.querySelector('#createTaskDetailPanel');
-const createTaskPlaceholder = document.querySelector('#createTaskPlaceholder');
-const createTaskActionButtons = Array.from(document.querySelectorAll('[data-create-task-view]'));
 const autoPlanningEnabled = document.querySelector('#autoPlanningEnabled');
 const autoPlanningGenerationTime = document.querySelector('#autoPlanningGenerationTime');
 const autoPlanningWeekdayGrid = document.querySelector('#autoPlanningWeekdayGrid');
@@ -100,20 +98,15 @@ const autoPlanningRunSummary = document.querySelector('#autoPlanningRunSummary')
 const autoPlanningStatus = document.querySelector('#autoPlanningStatus');
 const saveAutoPlanningButton = document.querySelector('#saveAutoPlanningButton');
 const saveTaskTemplateModal = document.querySelector('#saveTaskTemplateModal');
-const saveTaskTemplateCard = saveTaskTemplateModal && saveTaskTemplateModal.querySelector('.modal-card');
 const closeSaveTaskTemplateModalButton = document.querySelector('#closeSaveTaskTemplateModalButton');
 const cancelSaveTaskTemplateButton = document.querySelector('#cancelSaveTaskTemplateButton');
 const saveTaskTemplateForm = document.querySelector('#saveTaskTemplateForm');
 const taskTemplateName = document.querySelector('#taskTemplateName');
-const taskTemplateSaveSummary = document.querySelector('#taskTemplateSaveSummary');
+const newTemplateName = document.querySelector('#newTemplateName');
+const templateSaveChoices = document.querySelector('#templateSaveChoices');
+const saveDaySelection = document.querySelector('#saveDaySelection');
 const taskTemplateSaveError = document.querySelector('#taskTemplateSaveError');
-const reuseTemplateModal = document.querySelector('#reuseTemplateModal');
-const reuseTemplateCard = reuseTemplateModal && reuseTemplateModal.querySelector('.modal-card');
-const closeReuseTemplateModalButton = document.querySelector('#closeReuseTemplateModalButton');
-const cancelReuseTemplateButton = document.querySelector('#cancelReuseTemplateButton');
-const confirmReuseTemplateButton = document.querySelector('#confirmReuseTemplateButton');
-const reuseTemplateTitle = document.querySelector('#reuseTemplateTitle');
-const reuseTemplateIntro = document.querySelector('#reuseTemplateIntro');
+const templateLibrary = document.querySelector('#templateLibrary');
 const taskTemplateList = document.querySelector('#taskTemplateList');
 const taskTemplateEmpty = document.querySelector('#taskTemplateEmpty');
 const createTaskTemplateButton = document.querySelector('#createTaskTemplateButton');
@@ -144,10 +137,6 @@ const journalContent = document.querySelector('#journalContent');
 const saveJournalButton = document.querySelector('#saveJournalButton');
 const openMediaUploadButton = document.querySelector('#openMediaUploadButton');
 const journalSaveState = document.querySelector('#journalSaveState');
-const journalVoiceStartButton = document.querySelector('#journalVoiceStartButton');
-const journalVoiceCancelButton = document.querySelector('#journalVoiceCancelButton');
-const journalVoiceTimer = document.querySelector('#journalVoiceTimer');
-const journalVoiceStatus = document.querySelector('#journalVoiceStatus');
 const journalFilterModeButtons = Array.from(document.querySelectorAll('[data-journal-filter-mode]'));
 const journalSearchInput = document.querySelector('#journalSearchInput');
 const journalTagFilter = document.querySelector('#journalTagFilter');
@@ -174,12 +163,8 @@ const openSettingsPathButton = document.querySelector('#openSettingsPathButton')
 const openModelDirectoryButton = document.querySelector('#openModelDirectoryButton');
 const exportMonthInput = document.querySelector('#exportMonthInput');
 const exportMonthPdfButton = document.querySelector('#exportMonthPdfButton');
-const settingsCategoryButtons = document.querySelectorAll('.settings-category-item');
-const settingsCategoryMenus = document.querySelectorAll('[data-settings-category-menu]');
-const settingsMenuBackButtons = document.querySelectorAll('.settings-menu-back');
-const settingsMenuButtons = document.querySelectorAll('.settings-menu-item');
+const settingsMenuButtons = document.querySelectorAll('.settings-menu-item[data-settings-panel]');
 const settingsPanels = document.querySelectorAll('[data-settings-panel].panel');
-const settingsEmptyPanel = document.querySelector('#settingsEmptyPanel');
 const updateCurrentVersion = document.querySelector('#updateCurrentVersion');
 const updateCheckStatus = document.querySelector('#updateCheckStatus');
 const checkForUpdatesButton = document.querySelector('#checkForUpdatesButton');
@@ -286,7 +271,6 @@ const dailyPlanTableBody = document.querySelector('#dailyPlanTableBody');
 const addDailyPlanRowButton = document.querySelector('#addDailyPlanRowButton');
 const cancelDailyPlanTableButton = document.querySelector('#cancelDailyPlanTableButton');
 const dailyPlanValidationMessage = document.querySelector('#dailyPlanValidationMessage');
-const saveDailyPlanAsTemplateButton = document.querySelector('#saveDailyPlanAsTemplateButton');
 const saveDailyPlanTableButton = document.querySelector('#saveDailyPlanTableButton');
 const dailyPlanVoiceStartButton = document.querySelector('#dailyPlanVoiceStartButton');
 const dailyPlanVoiceCancelButton = document.querySelector('#dailyPlanVoiceCancelButton');
@@ -318,22 +302,6 @@ const closeJournalUnsavedModalButton = document.querySelector('#closeJournalUnsa
 const discardJournalChangesButton = document.querySelector('#discardJournalChangesButton');
 const cancelJournalNavigationButton = document.querySelector('#cancelJournalNavigationButton');
 const saveJournalBeforeLeaveButton = document.querySelector('#saveJournalBeforeLeaveButton');
-const tutorialButton = document.querySelector('#tutorialButton');
-const tutorialConfirmModal = document.querySelector('#tutorialConfirmModal');
-const tutorialConfirmNoButton = document.querySelector('#tutorialConfirmNoButton');
-const tutorialNoButton = document.querySelector('#tutorialNoButton');
-const tutorialYesButton = document.querySelector('#tutorialYesButton');
-const tutorialOverlay = document.querySelector('#tutorialOverlay');
-const tutorialHighlight = document.querySelector('#tutorialHighlight');
-const tutorialArrow = document.querySelector('#tutorialArrow');
-const tutorialArrowLine = document.querySelector('#tutorialArrowLine');
-const tutorialCard = document.querySelector('#tutorialCard');
-const tutorialCounter = document.querySelector('#tutorialCounter');
-const tutorialTitle = document.querySelector('#tutorialTitle');
-const tutorialText = document.querySelector('#tutorialText');
-const tutorialPrevButton = document.querySelector('#tutorialPrevButton');
-const tutorialNextButton = document.querySelector('#tutorialNextButton');
-const tutorialCloseButton = document.querySelector('#tutorialCloseButton');
 const versionBadge = document.querySelector('#versionBadge');
 
 let tasks = [];
@@ -346,11 +314,9 @@ let storagePaths = {
   legacyStorageKeys: ['whbr.tasks', 'whbr.journals']
 };
 let asrModelDownloadDirectory = '';
-let editingTaskId = '';
 let draggedTaskId = '';
 let deleteMode = 'all';
 let selectedTaskTemplateId = '';
-let expandedTaskTemplateId = '';
 let editingTaskTemplateId = '';
 let pendingTaskCategoryDeleteId = '';
 let taskCategoryReorderInProgress = false;
@@ -368,8 +334,6 @@ let activeTaskTimePicker = null;
 let previousFloatingTaskStateKey = '';
 let floatingTaskStateInitialized = false;
 let statusTimer = null;
-let tutorialStepIndex = 0;
-let previousTutorialPage = 'tasks';
 let appliedJournalTagFilters = [];
 let appliedJournalSearch = '';
 let journalFilterMode = 'all';
@@ -378,6 +342,7 @@ let taskHistoryOperationInProgress = false;
 let committedProfileStatsStartDate = '';
 let pendingJournalUnsavedResolver = null;
 let journalDateChangePending = false;
+let journalSaving = false;
 let activeMediaUploadSession = null;
 let pendingMediaItems = [];
 const mediaUrlCache = new Map();
@@ -394,19 +359,7 @@ let microphoneTestUnsubscribe = null;
 let microphoneTestRecording = false;
 let microphoneSilenceTimer = null;
 let lastMicrophoneSoundAt = 0;
-let journalVoiceCapture = null;
-let journalVoiceCaptureUnsubscribe = null;
-let journalVoiceRecording = false;
-let journalVoiceProcessing = false;
-let journalVoiceCanceled = false;
-let journalVoiceInsertionPoint = null;
-let journalVoiceFinalInserted = false;
 let journalLastCursorPosition = null;
-let journalVoiceHasInsertedSegment = false;
-let journalVoiceOriginalContent = '';
-let journalVoiceOriginalInsertionPoint = null;
-let journalVoiceSilenceTimer = null;
-let journalVoiceLastSoundAt = 0;
 let showArchivedGoals = false;
 let shortcutCaptureActive = false;
 
@@ -426,14 +379,6 @@ const RESERVED_SHORTCUTS = new Set([
   'Ctrl+W',
   'Ctrl+Shift+I'
 ]);
-let journalVoiceWarningTimer = null;
-let journalVoiceMaximumTimer = null;
-let journalVoiceTimerInterval = null;
-let journalVoiceRecordingStartedAt = 0;
-let journalVoiceConversionStartedAt = 0;
-let journalVoiceCapturedSeconds = 0;
-let journalVoiceDecodedSeconds = 0;
-let journalVoiceDecodeRealtimeFactor = 0;
 let dailyPlanVoiceCapture = null;
 let dailyPlanVoiceCaptureUnsubscribe = null;
 let dailyPlanVoiceRecording = false;
@@ -455,138 +400,28 @@ let dailyPlanPurpose = 'tasks';
 let dailyPlanRangeMode = 'date';
 let dailyPlanCustomRangeInitialized = false;
 let pendingTaskTemplateItems = null;
-let pendingTaskTemplateWeekdays = [];
 let embeddedCreateTaskCard = null;
 let dailyPlanEmbedded = false;
-let saveTaskTemplateEmbedded = false;
-let saveTaskTemplateReturnContext = null;
-let saveTaskTemplateSourceView = 'templates';
-let reuseTemplateEmbedded = false;
-let reuseTemplateMode = 'manage';
 const createTaskCardParents = new Map();
 const activePlanningDates = new Set();
 const dateInputControllers = new WeakMap();
 const taskUndoStack = [];
 const taskRedoStack = [];
+const planningUi = createTaskWorkspaceUi({
+  getTasks: () => tasks,
+  selectDate: (date) => {
+    setDateInputValue(taskDateFilter, date);
+    renderTasks({ scrollToCurrent: true, forceScroll: true });
+  },
+  onQuickPlan: previewQuickPlan,
+  onMove: (shifts) => applyScheduleChange(shifts, 'move'),
+  onOrderChange: renderTasks
+});
+let quickPlanOpen = false;
+let floatingCandidates = null;
+let lastViewMinute = -1;
 const TASK_HISTORY_LIMIT = 50;
 const MISSED_REMINDER_BACKLOG_LIMIT_MINUTES = 2;
-const tutorialSteps = [
-  {
-    page: 'tasks',
-    targetSelector: '#createTaskToolbarButton',
-    title: '创建任务',
-    text: '“任务模板”可以直接为当前日期创建任务；需要调整内容、详情或日期时，可在“编排任务”中导入模板后再创建。编排表也支持手动填写、文件导入、语音输入和保存模板。'
-  },
-  {
-    page: 'tasks',
-    targetSelector: '#taskList',
-    title: '完成情况与备注',
-    text: '点击任务条的开始或结束时间可以打开时间选择器。右侧可选择完成情况；铅笔按钮用于填写可选备注。'
-  },
-  {
-    page: 'records',
-    recordsView: 'editor',
-    targetSelector: '.journal-editor',
-    title: '每日生活记录',
-    text: '选择日期后，可以写下当天发生的事、状态与整体复盘，并按需添加一个或多个日子印记。切换日期或离开记录页时，如果内容尚未保存，软件会先询问如何处理。'
-  },
-  {
-    page: 'records',
-    recordsView: 'editor',
-    targetSelector: '#journalVoiceStartButton',
-    title: '语音填写记录',
-    text: '语音会在本机识别并逐段插入记录文本。首次使用需要下载离线语音模型；识别结果仍可修改，并需要点击“保存记录”后才会写入数据。'
-  },
-  {
-    page: 'records',
-    recordsView: 'editor',
-    targetSelector: '#openMediaUploadButton',
-    title: '归档照片和视频',
-    text: '电脑和手机连接同一局域网时，可以扫描二维码上传照片、动态图片和视频。确认后，附件会归档到当前记录日期。'
-  },
-  {
-    page: 'records',
-    recordsView: 'editor',
-    targetSelector: '#showJournalListButton',
-    title: '查看记录列表',
-    text: '保存记录旁边可以进入记录列表；平时记录页只显示每日生活记录，减少页面上下滚动和干扰。'
-  },
-  {
-    page: 'records',
-    recordsView: 'list',
-    targetSelector: '.record-filter-modes',
-    title: '记录列表',
-    text: '可以直接选择“全部”“日期”或“标签”筛选。标签支持多选，结果会同时满足所有已选标签；左侧搜索框还可以和筛选条件组合使用。'
-  },
-  {
-    page: 'profile',
-    targetSelector: '.profile-dashboard .panel',
-    scrollBlock: 'start',
-    title: '周期回顾',
-    text: '先选择每日、每周、每月、每季度或每年，右侧筛选器会切换为对应的日期形式。饼状图展示分类占比，条形图按日期或月份展示周期内分布。'
-  },
-  {
-    page: 'settings',
-    settingPanel: 'data',
-    targetSelector: '.settings-data-panel',
-    title: '数据文件',
-    text: '这里显示日织内容的统一存放位置，以及数据、设置、媒体和语音模型的实际路径。更改存放位置时，这些内容会一起迁移。'
-  },
-  {
-    page: 'settings',
-    settingPanel: 'updates',
-    targetSelector: '.settings-updates-panel',
-    title: '版本更新',
-    text: '这里可手动查看版本更新。已是最新版本时会明确提示；发现新版本后可以点击升级并下载，完成后日织会重启安装。'
-  },
-  {
-    page: 'settings',
-    settingPanel: 'danger',
-    targetSelector: '.danger-panel',
-    title: '删除本地内容',
-    text: '可以按单日或日期范围删除任务、生活记录和附件，也可以重置全部本地内容。删除前需要选择具体范围并再次确认。'
-  },
-  {
-    page: 'settings',
-    settingPanel: 'task-categories',
-    targetSelector: '.settings-task-categories-panel',
-    title: '任务分类',
-    text: '任务分类可以自行增减、改名、换色和排序。每个分类可单独决定是否启用专注与休息周期，并设置分钟数；停用分类不会影响历史任务。'
-  },
-  {
-    page: 'settings',
-    settingPanel: 'tags',
-    targetSelector: '.settings-tags-panel',
-    title: '标签',
-    text: '标签作为可选的日子印记使用。可以自定义名称与颜色，一天允许选择多个标签，也可以不设置。'
-  },
-  {
-    page: 'settings',
-    settingPanel: 'shortcuts',
-    targetSelector: '.settings-shortcuts-panel',
-    title: '快捷键',
-    text: '带有“自定义”的操作可以设置组合键，定位快捷键默认是 Ctrl+Alt+C。复制、粘贴、剪切等常用编辑快捷键会固定保留。'
-  },
-  {
-    page: 'settings',
-    settingPanel: 'asr-test',
-    targetSelector: '.settings-asr-test-panel',
-    title: '离线语音识别',
-    text: '这里可以下载和检查离线语音模型、选择麦克风，并分别测试输入波形和识别结果。模型安装完成后，记录与任务语音都在本机处理。'
-  },
-  {
-    page: 'tasks',
-    targetSelector: '#backToCurrentTaskButton',
-    title: '定位按钮',
-    text: '左下角定位键会随页面变化：任务和设置显示“现”，记录显示“今”，统计会显示今、周、月、季或年。点击后会回到当前任务、当天记录或当前统计周期。'
-  },
-  {
-    page: 'tasks',
-    title: '教程已结束',
-    text: '教程已结束，祝使用愉快。'
-  }
-];
-
 navItems.forEach((item) => {
   item.addEventListener('click', async () => {
     const targetPage = item.dataset.page;
@@ -602,14 +437,8 @@ navItems.forEach((item) => {
 settingsMenuButtons.forEach((button) => {
   button.addEventListener('click', () => showSettingsPanel(button.dataset.settingsPanel));
 });
-settingsCategoryButtons.forEach((button) => {
-  button.addEventListener('click', () => showSettingsCategory(button.dataset.settingsCategory));
-});
-settingsMenuBackButtons.forEach((button) => {
-  button.addEventListener('click', clearSettingsPanel);
-});
 if (saveAutoPlanningButton) saveAutoPlanningButton.addEventListener('click', () => void saveAutoPlanningSettings());
-if (dailyMoodSelect) dailyMoodSelect.addEventListener('change', () => void saveDailyMood());
+
 if (goalForm) goalForm.addEventListener('submit', (event) => void addGoal(event));
 if (goalDate) goalDate.addEventListener('change', syncGoalDateField);
 if (goalDateField) {
@@ -636,8 +465,7 @@ if (downloadUpdateButton) downloadUpdateButton.addEventListener('click', () => v
 if (asrRefreshDevicesButton) asrRefreshDevicesButton.addEventListener('click', refreshAudioInputDevices);
 if (asrMicTestStartButton) asrMicTestStartButton.addEventListener('click', startMicrophoneTest);
 if (asrMicTestStopButton) asrMicTestStopButton.addEventListener('click', stopMicrophoneTest);
-if (journalVoiceStartButton) journalVoiceStartButton.addEventListener('click', toggleJournalVoiceInput);
-if (journalVoiceCancelButton) journalVoiceCancelButton.addEventListener('click', cancelJournalVoiceInput);
+JournalVoice.bind();
 if (journalContent) {
   ['focus', 'click', 'keyup', 'select', 'input'].forEach((eventName) => {
     journalContent.addEventListener(eventName, rememberJournalCursorPosition);
@@ -647,42 +475,35 @@ if (journalContent) {
 subscribeToAsrTestEvents();
 subscribeToUpdateEvents();
 
-document.querySelectorAll('.date-step-button').forEach((button) => {
+document.querySelectorAll('[data-date-step-for]').forEach((button) => {
   button.addEventListener('mousedown', (event) => event.preventDefault());
   button.addEventListener('click', handleDateStepButton);
 });
-if (tutorialButton) tutorialButton.addEventListener('click', openTutorialConfirmModal);
-if (tutorialConfirmNoButton) tutorialConfirmNoButton.addEventListener('click', closeTutorialConfirmModal);
-if (tutorialNoButton) tutorialNoButton.addEventListener('click', closeTutorialConfirmModal);
-if (tutorialYesButton) tutorialYesButton.addEventListener('click', startTutorial);
-if (tutorialPrevButton) tutorialPrevButton.addEventListener('click', showPreviousTutorialStep);
-if (tutorialNextButton) tutorialNextButton.addEventListener('click', showNextTutorialStep);
-if (tutorialCloseButton) tutorialCloseButton.addEventListener('click', finishTutorial);
 if (customizeContextualNowShortcutButton) {
   customizeContextualNowShortcutButton.addEventListener('click', beginContextualNowShortcutCapture);
 }
 if (resetContextualNowShortcutButton) {
   resetContextualNowShortcutButton.addEventListener('click', () => void resetContextualNowShortcut());
 }
-tutorialConfirmModal.addEventListener('click', (event) => {
-  if (event.target === tutorialConfirmModal) closeTutorialConfirmModal();
-});
 if (closeJournalUnsavedModalButton) closeJournalUnsavedModalButton.addEventListener('click', () => resolveJournalUnsavedChoice('cancel'));
 if (discardJournalChangesButton) discardJournalChangesButton.addEventListener('click', () => resolveJournalUnsavedChoice('discard'));
 if (cancelJournalNavigationButton) cancelJournalNavigationButton.addEventListener('click', () => resolveJournalUnsavedChoice('cancel'));
 if (saveJournalBeforeLeaveButton) saveJournalBeforeLeaveButton.addEventListener('click', () => resolveJournalUnsavedChoice('save'));
 if (journalUnsavedModal) {
+  journalUnsavedModal.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    resolveJournalUnsavedChoice('cancel');
+  });
   journalUnsavedModal.addEventListener('click', (event) => {
     if (event.target === journalUnsavedModal) resolveJournalUnsavedChoice('cancel');
   });
 }
 window.addEventListener('resize', () => {
-  if (!tutorialOverlay.classList.contains('hidden')) positionTutorialOverlay();
   positionTaskTimePicker();
 });
 document.addEventListener('click', closeTagPalettesOnOutsideClick);
 document.addEventListener('click', (event) => {
-  if (goalDrawer && !goalDrawer.classList.contains('hidden') && !event.target.closest('.goal-menu')) {
+  if (goalDrawer && !goalDrawer.classList.contains('hidden') && !event.target.closest('.goal-menu, #goalManagerButton, #choiceDialog')) {
     closeGoalDrawer();
   }
 });
@@ -708,8 +529,20 @@ if (window.whbr.onHistoryUndo) window.whbr.onHistoryUndo(handleTaskHistoryUndo);
 if (window.whbr.onHistoryRedo) window.whbr.onHistoryRedo(handleTaskHistoryRedo);
 
 backToCurrentTaskButton.addEventListener('click', () => void goToContextualNow());
-if (createTaskToolbarButton) createTaskToolbarButton.addEventListener('click', openTemplateMenuModal);
+createTaskToolbarButton.addEventListener('click', () => openTemplateMenuModal('compose'));
+reuseTemplateFromMenuButton.addEventListener('click', () => openTemplateMenuModal('templates'));
 window.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  if (event.key === 'Escape' && activeTaskTimePicker) {
+    closeTaskTimePicker();
+    return;
+  }
+  if (event.key === 'Escape' && (!journalTagPalette.classList.contains('hidden') || !journalTagFilterPalette.classList.contains('hidden'))) {
+    const trigger = journalTagPalette.classList.contains('hidden') ? journalTagFilterPaletteButton : journalTagPaletteButton;
+    closeAllTagPalettes();
+    trigger.focus();
+    return;
+  }
   if (isSaveShortcut(event) && activeMediaAnnotationCommit && mediaViewModal && !mediaViewModal.classList.contains('hidden')) {
     event.preventDefault();
     void activeMediaAnnotationCommit();
@@ -724,18 +557,11 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !resetModal.classList.contains('hidden')) {
     closeResetModal();
   }
-  if (event.key === 'Escape' && !taskEditModal.classList.contains('hidden')) {
-    closeTaskEditModal();
-  }
   if (event.key === 'Escape' && goalDrawer && !goalDrawer.classList.contains('hidden')) {
     closeGoalDrawer();
   }
   if (event.key === 'Escape' && saveTaskTemplateModal && !saveTaskTemplateModal.classList.contains('hidden')) {
     closeSaveTaskTemplateModal();
-    return;
-  }
-  if (event.key === 'Escape' && reuseTemplateModal && !reuseTemplateModal.classList.contains('hidden')) {
-    closeReuseTemplateModal();
     return;
   }
   if (event.key === 'Escape' && templateMenuModal && !templateMenuModal.classList.contains('hidden')) {
@@ -748,20 +574,15 @@ window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !dailyPlanTableModal.classList.contains('hidden')) {
     closeDailyPlanTableModal();
   }
+  if (event.key === 'Escape' && mediaViewModal && !mediaViewModal.classList.contains('hidden')) {
+    void closeMediaViewModal();
+    return;
+  }
   if (event.key === 'Escape' && !journalViewModal.classList.contains('hidden')) {
     closeJournalViewModal();
   }
   if (event.key === 'Escape' && mediaUploadModal && !mediaUploadModal.classList.contains('hidden')) {
     void closeMediaUploadModal();
-  }
-  if (event.key === 'Escape' && mediaViewModal && !mediaViewModal.classList.contains('hidden')) {
-    closeMediaViewModal();
-  }
-  if (event.key === 'Escape' && journalUnsavedModal && !journalUnsavedModal.classList.contains('hidden')) {
-    resolveJournalUnsavedChoice('cancel');
-  }
-  if (event.key === 'Escape' && !tutorialConfirmModal.classList.contains('hidden')) {
-    closeTutorialConfirmModal();
   }
 });
 
@@ -777,18 +598,16 @@ function canSaveJournalWithShortcut() {
     taskEditModal,
     templateMenuModal,
     saveTaskTemplateModal,
-    reuseTemplateModal,
     scheduleTableModal,
     dailyPlanTableModal,
     journalViewModal,
     mediaUploadModal,
     mediaViewModal,
-    journalUnsavedModal,
-    tutorialConfirmModal
+    journalUnsavedModal
   ].every((modal) => modal.classList.contains('hidden'));
 }
 
-registerDateInput(taskDateFilter, { onCommit: renderTasks });
+registerDateInput(taskDateFilter, { onCommit: () => { DailyHome.dismissPopovers(); renderTasks(); } });
 registerDateInput(profileStatsStartDate, {
   onCommit: (date) => {
     setProfileStatsReferenceDate(date);
@@ -798,13 +617,6 @@ if (profileStatsPeriod) profileStatsPeriod.addEventListener('change', handleProf
 if (taskReviewPreviousButton) taskReviewPreviousButton.addEventListener('click', () => moveTaskStatusReview(-1));
 if (taskReviewNextButton) taskReviewNextButton.addEventListener('click', () => moveTaskStatusReview(1));
 if (exitTaskReviewButton) exitTaskReviewButton.addEventListener('click', () => exitTaskStatusReview({ returnToProfile: true }));
-if (periodAssessmentButton) {
-  periodAssessmentButton.addEventListener('click', () => {
-    if (!periodAssessmentHint) return;
-    periodAssessmentHint.textContent = '周期评估会在后续版本中基于当前周期数据生成建议。';
-    periodAssessmentHint.classList.remove('hidden');
-  });
-}
 if (profileStatsMonth) profileStatsMonth.addEventListener('change', commitProfileStatsMonthReference);
 if (profileStatsQuarterYear) {
   profileStatsQuarterYear.addEventListener('change', commitProfileStatsQuarterReference);
@@ -815,7 +627,10 @@ if (profileStatsYear) {
   profileStatsYear.addEventListener('change', commitProfileStatsYearReference);
   profileStatsYear.addEventListener('keydown', blurOnEnter);
 }
-registerDateInput(journalDate, { onCommit: handleJournalDateCommit });
+registerDateInput(journalDate, { onCommit: (next, previous) => {
+  DailyHome.dismissPopovers();
+  return handleJournalDateCommit(next, previous);
+} });
 if (journalTag) journalTag.addEventListener('change', () => {
   renderTagPicker(journalTag, journalTagPaletteButton, journalTagPalette);
   updateJournalDirtyState();
@@ -844,7 +659,10 @@ if (journalSearchInput) {
 }
 if (showJournalListButton) showJournalListButton.addEventListener('click', () => showRecordsView('list'));
 if (backToJournalEditorButton) backToJournalEditorButton.addEventListener('click', () => showRecordsView('editor'));
-if (openMediaUploadButton) openMediaUploadButton.addEventListener('click', () => void openMediaUploadModal());
+openMediaUploadButton.addEventListener('click', async () => {
+  const confirmed = await DailyHome.ask('从手机添加照片和视频', '可用多台手机扫码。局域网传输未加密，请只在可信网络使用。电脑确认后才会加入日记。', '开启手机上传');
+  if (confirmed) await openMediaUploadModal();
+});
 saveJournalButton.addEventListener('click', saveSelectedJournal);
 registerDateInput(journalViewDate, {
   onCommit: () => {
@@ -894,41 +712,14 @@ if (saveTaskTemplateModal) {
   });
 }
 if (closeTemplateMenuModalButton) closeTemplateMenuModalButton.addEventListener('click', closeTemplateMenuModal);
-if (createTasksManualButton) {
-  createTasksManualButton.addEventListener('click', () => {
-    openDailyPlanTableModal({ purpose: 'tasks', embedded: true, view: 'compose' });
-  });
-}
-if (reuseTemplateFromMenuButton) {
-  reuseTemplateFromMenuButton.addEventListener('click', () => {
-    openReuseTemplateModal({ embedded: true });
-  });
-}
+saveDaySelection.addEventListener('click', () => openSaveTaskTemplateModal());
 if (templateMenuModal) {
   templateMenuModal.addEventListener('click', (event) => {
     if (event.target === templateMenuModal) closeTemplateMenuModal();
   });
 }
-if (closeReuseTemplateModalButton) closeReuseTemplateModalButton.addEventListener('click', closeReuseTemplateModal);
-if (cancelReuseTemplateButton) cancelReuseTemplateButton.addEventListener('click', closeReuseTemplateModal);
-if (confirmReuseTemplateButton) confirmReuseTemplateButton.addEventListener('click', confirmTaskTemplateSelection);
-if (createTaskTemplateButton) {
-  createTaskTemplateButton.addEventListener('click', () => {
-    const embedded = reuseTemplateEmbedded;
-    closeReuseTemplateModal();
-    openDailyPlanTableModal({ purpose: 'template', embedded, view: 'templates' });
-  });
-}
-if (reuseTemplateModal) {
-  reuseTemplateModal.addEventListener('click', (event) => {
-    if (event.target === reuseTemplateModal) closeReuseTemplateModal();
-  });
-}
-taskEditForm.addEventListener('submit', saveTaskEdit);
-closeTaskEditModalButton.addEventListener('click', closeTaskEditModal);
-cancelTaskEditButton.addEventListener('click', closeTaskEditModal);
-taskEditModal.addEventListener('click', (event) => {
-  if (event.target === taskEditModal) closeTaskEditModal();
+createTaskTemplateButton.addEventListener('click', () => {
+  openDailyPlanTableModal({ purpose: 'template', embedded: true, view: 'templates' });
 });
 if (manualScheduleButton) manualScheduleButton.addEventListener('click', () => openScheduleTableModal());
 if (fileScheduleButton) fileScheduleButton.addEventListener('click', importScheduleFile);
@@ -942,7 +733,7 @@ scheduleTableModal.addEventListener('click', (event) => {
 if (closeDailyPlanVoicePageButton) closeDailyPlanVoicePageButton.addEventListener('click', closeDailyPlanTableModal);
 if (openDailyPlanVoicePageButton) openDailyPlanVoicePageButton.addEventListener('click', openDailyPlanVoicePage);
 if (dailyPlanImportTemplateButton) {
-  dailyPlanImportTemplateButton.addEventListener('click', () => openReuseTemplateModal({ mode: 'import' }));
+  dailyPlanImportTemplateButton.addEventListener('click', openBatchTemplatePicker);
 }
 if (dailyPlanImportButton) {
   dailyPlanImportButton.addEventListener('click', () => void importDailyPlanFile());
@@ -954,9 +745,6 @@ addDailyPlanRowButton.addEventListener('click', () => {
   focusDailyPlanGridCell(dailyPlanTableBody.querySelectorAll('tr').length - 1, 0);
 });
 saveDailyPlanTableButton.addEventListener('click', saveDailyPlanTable);
-if (saveDailyPlanAsTemplateButton) {
-  saveDailyPlanAsTemplateButton.addEventListener('click', () => void saveDailyPlanTable({ asTemplate: true }));
-}
 if (dailyPlanVoiceStartButton) dailyPlanVoiceStartButton.addEventListener('click', toggleDailyPlanVoiceInput);
 if (dailyPlanVoiceCancelButton) dailyPlanVoiceCancelButton.addEventListener('click', cancelDailyPlanVoiceInput);
 if (dailyPlanVoiceConfirmButton) dailyPlanVoiceConfirmButton.addEventListener('click', confirmDailyPlanVoiceText);
@@ -1030,7 +818,7 @@ async function refreshAudioInputDevices() {
 
 async function startMicrophoneTest() {
   if (microphoneTestRecording) return;
-  if (journalVoiceRecording || dailyPlanVoiceRecording) {
+  if (JournalVoice.busy() || dailyPlanVoiceRecording) {
     setInputFeedback('请先停止正在进行的语音输入，再开始麦克风测试。', 'warning');
     return;
   }
@@ -1177,34 +965,6 @@ function stopMicrophoneSilenceWatch() {
   microphoneSilenceTimer = null;
 }
 
-function startJournalVoiceSilenceWatch() {
-  stopJournalVoiceSilenceWatch();
-  journalVoiceSilenceTimer = window.setInterval(() => {
-    if (journalVoiceRecording && Date.now() - journalVoiceLastSoundAt >= 1200) {
-      setJournalVoiceStatus('未检测到声音输入。请检查麦克风或开始说话。', 'warning');
-    }
-  }, 350);
-}
-
-function stopJournalVoiceSilenceWatch() {
-  if (journalVoiceSilenceTimer) window.clearInterval(journalVoiceSilenceTimer);
-  journalVoiceSilenceTimer = null;
-}
-
-function startJournalVoiceDurationTimers(maxDurationSeconds) {
-  stopJournalVoiceDurationTimers();
-  const timers = scheduleVoiceDurationTimers(maxDurationSeconds, {
-    isRecording: () => journalVoiceRecording,
-    onWarning: () => {
-      setJournalVoiceStatus('还有 10 秒录制时间，请准备结束本段录音。', 'warning');
-      playJournalVoiceWarningTone(journalVoiceCapture);
-    },
-    onMaximum: () => void stopJournalVoiceInput({ automatic: true })
-  });
-  journalVoiceWarningTimer = timers.warningTimer;
-  journalVoiceMaximumTimer = timers.maximumTimer;
-}
-
 function scheduleVoiceDurationTimers(maxDurationSeconds, handlers) {
   const maxSeconds = Math.max(1, Number(maxDurationSeconds) || 90);
   const warningDelayMs = Math.max(0, (maxSeconds - 10) * 1000);
@@ -1219,84 +979,12 @@ function scheduleVoiceDurationTimers(maxDurationSeconds, handlers) {
   return { warningTimer, maximumTimer };
 }
 
-function stopJournalVoiceDurationTimers() {
-  if (journalVoiceWarningTimer) window.clearTimeout(journalVoiceWarningTimer);
-  if (journalVoiceMaximumTimer) window.clearTimeout(journalVoiceMaximumTimer);
-  journalVoiceWarningTimer = null;
-  journalVoiceMaximumTimer = null;
-}
-
 function formatVoiceDuration(totalSeconds) {
   const seconds = Math.max(0, Math.ceil(Number(totalSeconds) || 0));
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function setJournalVoiceTimer(text, hidden = false) {
-  if (!journalVoiceTimer) return;
-  journalVoiceTimer.textContent = text;
-  journalVoiceTimer.classList.toggle('hidden', hidden);
-}
-
-function clearJournalVoiceTimer({ hide = false } = {}) {
-  if (journalVoiceTimerInterval) window.clearInterval(journalVoiceTimerInterval);
-  journalVoiceTimerInterval = null;
-  if (hide) setJournalVoiceTimer('', true);
-}
-
-function startJournalVoiceRecordingTimer(maxDurationSeconds) {
-  clearJournalVoiceTimer({ hide: true });
-  journalVoiceRecordingStartedAt = Date.now();
-  const maxSeconds = Math.max(1, Number(maxDurationSeconds) || 90);
-  const render = () => {
-    const elapsed = (Date.now() - journalVoiceRecordingStartedAt) / 1000;
-    setJournalVoiceTimer(
-      `录音 ${formatVoiceDuration(elapsed)} / ${formatVoiceDuration(maxSeconds)}（剩余 ${formatVoiceDuration(maxSeconds - elapsed)}）`
-    );
-  };
-  render();
-  journalVoiceTimerInterval = window.setInterval(render, 250);
-}
-
-function startJournalVoiceConversionTimer() {
-  clearJournalVoiceTimer();
-  journalVoiceConversionStartedAt = Date.now();
-  const pendingAudioSeconds = Math.max(0.5, journalVoiceCapturedSeconds - journalVoiceDecodedSeconds);
-  // The estimate uses actual speed from already decoded VAD segments. A
-  // conservative fallback is used for the first segment of a fresh session.
-  const realtimeFactor = journalVoiceDecodeRealtimeFactor || 1.2;
-  const estimatedSeconds = Math.max(1, Math.ceil(pendingAudioSeconds * realtimeFactor));
-  const render = () => {
-    const elapsed = (Date.now() - journalVoiceConversionStartedAt) / 1000;
-    const remaining = estimatedSeconds - elapsed;
-    const suffix = remaining > 0
-      ? `预计剩余 ${formatVoiceDuration(remaining)}`
-      : '正在完成最后一段';
-    setJournalVoiceTimer(`转换 ${formatVoiceDuration(elapsed)}（${suffix}）`);
-  };
-  render();
-  journalVoiceTimerInterval = window.setInterval(render, 250);
-}
-
-function finishJournalVoiceConversionTimer() {
-  if (!journalVoiceConversionStartedAt) return;
-  const elapsed = (Date.now() - journalVoiceConversionStartedAt) / 1000;
-  clearJournalVoiceTimer();
-  setJournalVoiceTimer(`转换完成，耗时 ${formatVoiceDuration(elapsed)}`);
-  journalVoiceConversionStartedAt = 0;
-}
-
-function updateJournalVoiceDecodeEstimate(payload) {
-  const segmentSeconds = Number(payload && payload.segmentDurationSeconds);
-  const decodeMilliseconds = Number(payload && payload.decodeElapsedMs);
-  if (!(segmentSeconds > 0) || !(decodeMilliseconds >= 0)) return;
-  journalVoiceDecodedSeconds += segmentSeconds;
-  const observedFactor = decodeMilliseconds / (segmentSeconds * 1000);
-  journalVoiceDecodeRealtimeFactor = journalVoiceDecodeRealtimeFactor > 0
-    ? journalVoiceDecodeRealtimeFactor * 0.7 + observedFactor * 0.3
-    : observedFactor;
-}
-
-function playJournalVoiceWarningTone(audioCapture = journalVoiceCapture) {
+function playJournalVoiceWarningTone(audioCapture) {
   const audioContext = audioCapture && audioCapture.audioContext;
   if (!audioContext || audioContext.state === 'closed') return;
   try {
@@ -1349,264 +1037,10 @@ function describeMicrophoneError(error) {
   return `麦克风测试失败：${error && error.message ? error.message : String(error)}`;
 }
 
-async function toggleJournalVoiceInput() {
-  if (journalVoiceRecording) {
-    await stopJournalVoiceInput();
-    return;
-  }
-  await startJournalVoiceInput();
-}
-
-async function startJournalVoiceInput() {
-  if (asrTestRecording || microphoneTestRecording || dailyPlanVoiceRecording) {
-    setJournalVoiceStatus('请先停止设置页正在进行的音频操作。', true);
-    return;
-  }
-
-  journalVoiceCanceled = false;
-  journalVoiceProcessing = false;
-  journalVoiceFinalInserted = false;
-  journalVoiceHasInsertedSegment = false;
-  journalVoiceOriginalContent = journalContent.value;
-  journalVoiceCapturedSeconds = 0;
-  journalVoiceDecodedSeconds = 0;
-  journalVoiceDecodeRealtimeFactor = 0;
-  journalVoiceConversionStartedAt = 0;
-  clearJournalVoiceTimer({ hide: true });
-  journalVoiceInsertionPoint = Number.isInteger(journalLastCursorPosition)
-    ? journalLastCursorPosition
-    : journalContent.value.length;
-  journalVoiceOriginalInsertionPoint = journalVoiceInsertionPoint;
-  setJournalVoiceControls('starting');
-  setJournalVoiceStatus('正在加载本地语音识别器…');
-
-  let serviceStarted = false;
-  try {
-    const api = getAsrTestApi();
-    const initialization = await initializeAsrForUse(api);
-    await ensureJournalVoiceCapture(initialization.sampleRate, api);
-    const startResult = await api.start();
-    ensureAsrSuccess(startResult);
-    serviceStarted = true;
-
-    await journalVoiceCapture.start();
-    journalVoiceRecording = true;
-    journalVoiceLastSoundAt = Date.now();
-    startJournalVoiceSilenceWatch();
-    startJournalVoiceDurationTimers(startResult.maxRecordingDurationSeconds || 90);
-    startJournalVoiceRecordingTimer(startResult.maxRecordingDurationSeconds || 90);
-    setJournalVoiceControls('recording');
-    setJournalVoiceStatus(
-      `单次录音最多 ${startResult.maxRecordingDurationSeconds || 90} 秒，建议以午休为界分别录制上、下午音频。VAD 已开启。`,
-      'active'
-    );
-  } catch (error) {
-    journalVoiceCanceled = true;
-    if (serviceStarted) {
-      try {
-        await getAsrTestApi().cancel();
-      } catch (cancelError) {
-        // The original microphone/model error is more useful to the user.
-      }
-    }
-    await stopJournalVoiceCapture();
-    journalVoiceRecording = false;
-    stopJournalVoiceSilenceWatch();
-    clearJournalVoiceTimer({ hide: true });
-    resetJournalVoiceControls();
-    setJournalVoiceStatus(describeJournalVoiceError(error), true);
-  }
-}
-
-async function stopJournalVoiceInput({ automatic = false } = {}) {
-  if (!journalVoiceRecording) return;
-  // Keep journalVoiceRecording true until the Worker finishes draining the
-  // buffered frames, so its final VAD segments can still reach the textarea.
-  journalVoiceProcessing = true;
-  stopJournalVoiceSilenceWatch();
-  stopJournalVoiceDurationTimers();
-  startJournalVoiceConversionTimer();
-  setJournalVoiceControls('processing');
-  setJournalVoiceStatus('已结束本次录制，正在转成文本…');
-  try {
-    // AudioCapture.stop() immediately releases media tracks, then flushes only
-    // the already buffered PCM before the Worker performs final decoding.
-    await stopJournalVoiceCapture();
-    const result = await getAsrTestApi().stop();
-    ensureAsrSuccess(result);
-    if (!journalVoiceCanceled && !journalVoiceFinalInserted) {
-      finalizeJournalVoiceInput(result.finalText || '');
-    }
-    if (automatic) setJournalVoiceStatus('已结束本次录制，语音文本已转换并插入记录。');
-  } catch (error) {
-    clearJournalVoiceTimer({ hide: true });
-    setJournalVoiceStatus(describeJournalVoiceError(error), true);
-  } finally {
-    journalVoiceRecording = false;
-    journalVoiceProcessing = false;
-    stopJournalVoiceSilenceWatch();
-    stopJournalVoiceDurationTimers();
-    resetJournalVoiceControls();
-  }
-}
-
-async function cancelJournalVoiceInput() {
-  if (!journalVoiceRecording) return;
-  journalVoiceCanceled = true;
-  journalVoiceProcessing = true;
-  clearJournalVoiceTimer({ hide: true });
-  setJournalVoiceControls('processing');
-  setJournalVoiceStatus('正在取消本次语音输入…');
-  try {
-    await stopJournalVoiceCapture();
-    const result = await getAsrTestApi().cancel();
-    ensureAsrSuccess(result);
-    journalContent.value = journalVoiceOriginalContent;
-    const restorePosition = Math.max(
-      0,
-      Math.min(journalVoiceOriginalInsertionPoint || 0, journalContent.value.length)
-    );
-    journalContent.focus();
-    journalContent.setSelectionRange(restorePosition, restorePosition);
-    journalLastCursorPosition = restorePosition;
-    setJournalVoiceStatus('已取消本次语音输入，未写入记录。');
-  } catch (error) {
-    setJournalVoiceStatus(describeJournalVoiceError(error), true);
-  } finally {
-    journalVoiceRecording = false;
-    journalVoiceProcessing = false;
-    stopJournalVoiceSilenceWatch();
-    stopJournalVoiceDurationTimers();
-    resetJournalVoiceControls();
-  }
-}
-
-async function ensureJournalVoiceCapture(sampleRate, api) {
-  if (!window.RizhiAsrAudioCapture || !window.RizhiAsrAudioCapture.AudioCapture) {
-    throw new Error('未能加载本地音频采集模块。');
-  }
-  if (journalVoiceCapture && journalVoiceCapture.sampleRate !== sampleRate) {
-    await journalVoiceCapture.dispose();
-    journalVoiceCapture = null;
-  }
-  if (!journalVoiceCapture) {
-    journalVoiceCapture = new window.RizhiAsrAudioCapture.AudioCapture({
-      sampleRate,
-      deviceId: getSelectedAudioInputDeviceId()
-    });
-    journalVoiceCaptureUnsubscribe = journalVoiceCapture.onAudioFrame((frame) => {
-      if (frame.error) {
-        setJournalVoiceStatus(describeJournalVoiceError(frame.error), true);
-        return;
-      }
-      if (calculateRms(frame.samples) >= 0.012) {
-        journalVoiceLastSoundAt = Date.now();
-      }
-      journalVoiceCapturedSeconds += frame.samples.length / frame.sampleRate;
-      try {
-        api.sendAudioFrame(frame.sampleRate, frame.samples);
-      } catch (error) {
-        setJournalVoiceStatus(describeJournalVoiceError(error), true);
-      }
-    });
-  } else {
-    journalVoiceCapture.setDeviceId(getSelectedAudioInputDeviceId());
-  }
-  await journalVoiceCapture.initialize();
-}
-
-async function stopJournalVoiceCapture() {
-  if (journalVoiceCapture) await journalVoiceCapture.stop();
-}
-
-function insertJournalVoiceSegmentText(value) {
-  if (journalVoiceCanceled) return false;
-  const segmentText = clean(value);
-  if (!segmentText) return false;
-  const currentValue = journalContent.value;
-  const rawPosition = Number.isInteger(journalVoiceInsertionPoint)
-    ? journalVoiceInsertionPoint
-    : currentValue.length;
-  const position = Math.max(0, Math.min(rawPosition, currentValue.length));
-  const before = currentValue.slice(0, position);
-  const after = currentValue.slice(position);
-  const insertedText = segmentText;
-  journalContent.value = `${before}${insertedText}${after}`;
-  const caretPosition = position + insertedText.length;
-  journalContent.focus();
-  journalContent.setSelectionRange(caretPosition, caretPosition);
-  journalLastCursorPosition = caretPosition;
-  journalVoiceInsertionPoint = caretPosition;
-  journalVoiceHasInsertedSegment = true;
-  journalSaveState.textContent = '已插入语音文本，尚未保存';
-  return true;
-}
-
-function finalizeJournalVoiceInput(value) {
-  if (journalVoiceCanceled || journalVoiceFinalInserted) return;
-  journalVoiceFinalInserted = true;
-  if (!journalVoiceHasInsertedSegment) insertJournalVoiceSegmentText(value);
-  if (journalVoiceProcessing) finishJournalVoiceConversionTimer();
-  setJournalVoiceStatus(
-    journalVoiceHasInsertedSegment
-      ? '语音段已直接插入记录。请按“保存记录”写入本地数据。'
-      : '未识别到清晰语音，未修改记录。'
-  );
-}
-
 function rememberJournalCursorPosition() {
   if (Number.isInteger(journalContent.selectionStart)) {
     journalLastCursorPosition = journalContent.selectionStart;
   }
-}
-
-function setJournalVoiceControls(state) {
-  if (!journalVoiceStartButton || !journalVoiceCancelButton) return;
-  if (state === 'recording') {
-    journalVoiceStartButton.disabled = false;
-    journalVoiceStartButton.textContent = '● 正在聆听，点击停止';
-    journalVoiceCancelButton.classList.remove('hidden');
-    journalVoiceCancelButton.disabled = false;
-    return;
-  }
-  if (state === 'starting' || state === 'processing') {
-    journalVoiceStartButton.disabled = true;
-    journalVoiceStartButton.textContent = state === 'processing' ? '正在识别…' : '正在准备…';
-    journalVoiceCancelButton.classList.toggle('hidden', state === 'starting');
-    journalVoiceCancelButton.disabled = true;
-    return;
-  }
-  resetJournalVoiceControls();
-}
-
-function resetJournalVoiceControls() {
-  if (!journalVoiceStartButton || !journalVoiceCancelButton) return;
-  journalVoiceStartButton.disabled = false;
-  journalVoiceStartButton.textContent = '🎤 语音输入';
-  journalVoiceCancelButton.disabled = false;
-  journalVoiceCancelButton.classList.add('hidden');
-}
-
-function setJournalVoiceStatus(message, state = '') {
-  if (!journalVoiceStatus) return;
-  journalVoiceStatus.classList.remove('hidden');
-  const normalizedState = state === true ? 'error' : state;
-  journalVoiceStatus.classList.toggle('is-error', normalizedState === 'error');
-  journalVoiceStatus.classList.toggle('is-active', normalizedState === 'active');
-  journalVoiceStatus.classList.toggle('is-warning', normalizedState === 'warning');
-  renderStatusContent(
-    journalVoiceStatus,
-    message,
-    normalizedState === 'warning' ? () => hideInlineStatus(journalVoiceStatus) : null
-  );
-}
-
-function describeJournalVoiceError(error) {
-  if (error && error.code === 'ASR_MODEL_DOWNLOADING') return '模型正在下载中，请稍后使用。';
-  if (error && error.code === 'ASR_MODEL_DOWNLOAD_CANCELED') return '已取消模型下载。需要时可再次点击“语音输入”。';
-  if (error && error.code === 'MIC_PERMISSION_DENIED') return `无法开始语音输入：${error.message}`;
-  if (error && error.code === 'MIC_DEVICE_NOT_FOUND') return `无法开始语音输入：${error.message}`;
-  return `语音输入失败：${error && error.message ? error.message : String(error)}`;
 }
 
 function getAsrTestApi() {
@@ -1623,6 +1057,7 @@ function formatAsrModelSize(bytes) {
 
 function formatAsrModelName(status = {}) {
   const modelId = clean(status.modelId);
+  if (modelId.includes('sense-voice')) return 'SenseVoice Small';
   const qwenMatch = modelId.match(/qwen3-asr-([\d.]+[a-z]?)-int8/i);
   if (qwenMatch) return `Qwen3-ASR ${qwenMatch[1].toUpperCase()}（INT8）`;
   return modelId || '离线语音模型';
@@ -1630,6 +1065,9 @@ function formatAsrModelName(status = {}) {
 
 function updateAsrModelStatus(status = {}) {
   latestAsrModelStatus = status;
+  const model = document.getElementById('voiceModel');
+  if (status.modelId) model.value = status.modelId.includes('sense-voice') ? 'senseVoice' : 'qwen3Asr';
+  model.disabled = status.state === 'downloading' || status.source === 'development';
   if (status.downloadDirectory) {
     asrModelDownloadDirectory = status.downloadDirectory;
     updateStoragePathView();
@@ -1649,7 +1087,7 @@ function updateAsrModelStatus(status = {}) {
   } else if (state === 'failed') {
     message = `未安装：${modelName}。下载失败，请重试。`;
   } else {
-    message = `未安装：${modelName}（约 ${downloadSize}）。点击右侧按钮下载。`;
+    message = `未安装：${modelName}（约 ${downloadSize}）。`;
   }
   asrModelStatus.textContent = message;
   asrModelStatus.classList.toggle('is-ready', state === 'installed');
@@ -1792,7 +1230,7 @@ async function confirmAndDownloadAsrModel(api) {
       title: '下载离线语音模型',
       message: status.state === 'failed'
         ? '离线语音模型下载失败。'
-        : `首次使用离线语音输入，需要下载语音识别模型（约 ${size}）。`,
+        : `首次转写需要下载 ${formatAsrModelName(status)}（约 ${size}）。`,
       detail: status.state === 'failed'
         ? `${status.error && status.error.message ? status.error.message : '请检查网络连接后重试。'}\n模型下载完成后即可离线使用。`
         : '模型下载完成后即可离线使用。下载仅来自 sherpa-onnx 官方发布页。',
@@ -1854,12 +1292,6 @@ function subscribeToAsrTestEvents() {
       asrPartialResult.textContent = payload.text || '正在分析语音…';
       setAsrTestStatus('正在录音；已更新部分识别结果。');
     }
-    if (journalVoiceRecording && !journalVoiceCanceled) {
-      updateJournalVoiceDecodeEstimate(payload);
-      if (insertJournalVoiceSegmentText(payload.segmentText || '') && !journalVoiceProcessing) {
-        setJournalVoiceStatus('VAD 已完成一段语音，文本已直接插入。继续说话或点击停止。', 'active');
-      }
-    }
     if (dailyPlanVoiceRecording && !dailyPlanVoiceCanceled) {
       updateDailyPlanVoiceDecodeEstimate(payload);
       if (!dailyPlanVoiceProcessing && !dailyPlanVoiceWarningActive) {
@@ -1872,19 +1304,11 @@ function subscribeToAsrTestEvents() {
       asrFinalResult.textContent = payload.text || '未识别到清晰语音。';
       setAsrTestStatus('识别完成。最终文本已显示。');
     }
-    if (journalVoiceRecording && !journalVoiceCanceled) {
-      finalizeJournalVoiceInput(payload.text || '');
-    }
     if (dailyPlanVoiceRecording && !dailyPlanVoiceCanceled && dailyPlanVoiceText) {
       dailyPlanVoiceText.value = payload.text || '';
       dailyPlanVoiceFinalReceived = true;
       if (dailyPlanVoiceProcessing) finishDailyPlanVoiceConversionTimer();
       setDailyPlanVoiceStatus('识别完成。请检查并编辑原始文字，确认解析后点击“创建任务”保存。');
-    }
-  });
-  window.whbr.asr.onVadState((payload) => {
-    if (journalVoiceRecording && !journalVoiceCanceled && !journalVoiceProcessing && payload.detected) {
-      setJournalVoiceStatus('VAD 已检测到语音，正在等待停顿后识别…', 'active');
     }
   });
   window.whbr.asr.onRecordingLimit(() => {
@@ -1895,19 +1319,6 @@ function subscribeToAsrTestEvents() {
       setInputDeviceControlsDisabled(false);
       if (asrTestCapture) void asrTestCapture.stop().catch(() => {});
       setAsrTestStatus('已结束录制，正在显示已识别的文本。');
-    }
-    if (journalVoiceRecording) {
-      // The worker has already emitted its final aggregated text. Stop the
-      // renderer capture promptly so the microphone indicator turns off.
-      void stopJournalVoiceCapture();
-      journalVoiceRecording = false;
-      journalVoiceProcessing = false;
-      stopJournalVoiceSilenceWatch();
-      stopJournalVoiceDurationTimers();
-      clearJournalVoiceTimer();
-      setJournalVoiceTimer('录音已自动结束，文本转换完成。');
-      resetJournalVoiceControls();
-      setJournalVoiceStatus('已结束录制，语音文本已转换并插入记录。');
     }
     if (dailyPlanVoiceRecording && !dailyPlanVoiceProcessing) {
       void stopDailyPlanVoiceCapture();
@@ -1929,17 +1340,6 @@ function subscribeToAsrTestEvents() {
       stopMicrophoneSilenceWatch();
       if (asrTestCapture) void asrTestCapture.stop().catch(() => {});
     }
-    if (journalVoiceRecording) {
-      journalVoiceCanceled = true;
-      void stopJournalVoiceCapture();
-      journalVoiceRecording = false;
-      journalVoiceProcessing = false;
-      stopJournalVoiceSilenceWatch();
-      stopJournalVoiceDurationTimers();
-      clearJournalVoiceTimer({ hide: true });
-      setJournalVoiceStatus(`语音输入失败：${payload.message || '未知错误。'}`, true);
-      resetJournalVoiceControls();
-    }
     if (dailyPlanVoiceRecording) {
       dailyPlanVoiceCanceled = true;
       void stopDailyPlanVoiceCapture();
@@ -1955,7 +1355,7 @@ function subscribeToAsrTestEvents() {
 
 async function startRecording() {
   if (asrTestRecording) return;
-  if (journalVoiceRecording || dailyPlanVoiceRecording) {
+  if (JournalVoice.busy() || dailyPlanVoiceRecording) {
     setAsrTestStatus('请先停止正在进行的语音输入，再开始语音识别。', true);
     return;
   }
@@ -2106,9 +1506,15 @@ async function refreshSystemTime() {
   currentEffectiveNow = now;
   const today = formatLocalDate(now);
   const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
-  systemTime.textContent = `${formatClockDate(now)} ${weekday} ${formatClockTime(now)}`;
+  systemTime.textContent = `${formatClockDate(now)} ${weekday} ${formatClockTime(now).slice(0, 5)}`;
   updateTaskDateAfterMidnight(previousDate, today);
-  updateTaskTemporalView();
+  const minute = Math.floor(now.getTime() / 60000);
+  if (minute !== lastViewMinute) {
+    lastViewMinute = minute;
+    void Planner.tick(now).catch(() => {});
+    updateTaskTemporalView();
+  }
+  if (previousDate !== today) DailyHome.syncHeader();
   if (previousDate !== today && pages.profile.classList.contains('active')) renderProfileStats();
   if (previousDate !== today && goalDrawer && !goalDrawer.classList.contains('hidden')) renderGoalList();
   publishFloatingTask(now);
@@ -2116,7 +1522,10 @@ async function refreshSystemTime() {
 
 function publishFloatingTask(now = currentEffectiveNow || new Date()) {
   if (!window.whbr || typeof window.whbr.updateFloatingTask !== 'function') return;
-  const activeTask = findFloatingTask(now);
+  const { activeTask, nextTask } = findFloatingTasks(now);
+  Planner.notify(nextTask, now);
+  const hidden = Planner.pref().private || LocalCenter.locked;
+  const nextLabel = nextTask ? `${nextTask.date === formatLocalDate(now) ? '' : '明天 '}${nextTask.startTime}  ${nextTask.title}` : '';
   const status = activeTask ? floatingTaskStatus(activeTask, now) : null;
   const stateKey = activeTask ? `${activeTask.id}|${status.state}` : 'idle';
   const shouldFlash = floatingTaskStateInitialized && stateKey !== previousFloatingTaskStateKey;
@@ -2125,12 +1534,18 @@ function publishFloatingTask(now = currentEffectiveNow || new Date()) {
 
   window.whbr.updateFloatingTask(activeTask ? {
     active: true,
-    title: clean(activeTask.title) || '未命名任务',
+    taskId: activeTask.id,
+    tracking: Boolean(activeTask.trackingSince),
+    fixed: Boolean(activeTask.fixed),
+    nextLabel: hidden ? '' : nextLabel,
+    title: hidden ? '进行中' : clean(activeTask.title) || '未命名任务',
     timeRange: `${normalizeTime(activeTask.startTime)} - ${taskCrossesMidnight(activeTask) ? '次日 ' : ''}${normalizeTime(activeTask.endTime)}`,
-    details: clean(activeTask.planDetails) || clean(activeTask.details) || '暂未填写事前计划或备注',
-    ...status
+    details: hidden ? '已隐藏任务内容' : clean(activeTask.planDetails) || clean(activeTask.details) || '',
+    ...status,
+    ...(hidden ? { stateLabel: '隐私模式' } : {})
   } : {
     active: false,
+    nextLabel: hidden ? '' : nextLabel,
     state: 'idle',
     stateLabel: '当前暂无任务',
     title: '暂无进行中的任务',
@@ -2140,59 +1555,41 @@ function publishFloatingTask(now = currentEffectiveNow || new Date()) {
     details: '最小化时会自动显示当前进行的任务。'
   });
 
-  if (shouldFlash && typeof window.whbr.flashFloatingTask === 'function') {
+  if (shouldFlash && !Planner.muted() && typeof window.whbr.flashFloatingTask === 'function') {
     window.whbr.flashFloatingTask();
   }
 }
 
-function findFloatingTask(now) {
-  return sortTasksForDisplay(tasks.filter((task) => {
-    if (!isRenderableTask(task)) return false;
-    return classifyTaskStage(task, now) === 'current';
-  }))[0] || null;
+function findFloatingTasks(now) {
+  const day = formatLocalDate(now);
+  if (!floatingCandidates || floatingCandidates.source !== tasks || floatingCandidates.day !== day) {
+    const dates = new Set([shiftDate(day, -1), day, shiftDate(day, 1)]);
+    const entries = sortTasksForDisplay(tasks.filter((task) => dates.has(task.date) && isRenderableTask(task)))
+      .map((task) => ({ task, interval: taskInterval(task) })).filter((entry) => entry.interval);
+    floatingCandidates = { source: tasks, day, entries };
+  }
+  let activeTask = null;
+  let next = null;
+  for (const entry of floatingCandidates.entries) {
+    const { start, end } = entry.interval;
+    if (entry.task.status === '已完成') continue;
+    if ((!activeTask || entry.task.trackingSince) && start <= now && now < end) activeTask = entry.task;
+    if (start > now && (!next || start < next.interval.start)) next = entry;
+  }
+  return { activeTask, nextTask: next?.task };
 }
 
 function floatingTaskStatus(task, now) {
   const category = taskCategoryForTask(task);
-  const categoryName = category ? category.name : '任务';
-  const categoryColor = category ? category.color : '#8b96a3';
-  const remainingSeconds = floatingTaskRemainingSeconds(task, now);
-  if (!category || !category.cycleEnabled) {
-    const isLifeCategory = category && (category.id === 'category-life' || category.name === '生活');
-    return {
-      state: 'focus',
-      stateLabel: `${categoryName}进行中`,
-      countdownLabel: isLifeCategory ? '' : '任务剩余',
-      countdown: isLifeCategory ? '' : formatCountdown(remainingSeconds),
-      categoryColor
-    };
-  }
-
-  const focusSeconds = numericSetting(category.focusMinutes, 50) * 60;
-  const breakSeconds = numericSetting(category.breakMinutes, 10) * 60;
-  const elapsedSeconds = floatingTaskElapsedSeconds(task, now);
-  const cycleSeconds = focusSeconds + breakSeconds;
-  const phaseSeconds = cycleSeconds > 0 ? elapsedSeconds % cycleSeconds : 0;
-  const inBreak = phaseSeconds >= focusSeconds;
-  const secondsUntilSwitch = inBreak ? cycleSeconds - phaseSeconds : focusSeconds - phaseSeconds;
+  const phase = RizhiTaskPlanning.phaseFor(task, category, now);
   return {
-    state: inBreak ? 'break' : 'focus',
-    stateLabel: inBreak ? '休息中' : `${categoryName}中`,
-    countdownLabel: inBreak ? '休息剩余' : '专注剩余',
-    countdown: formatCountdown(Math.min(remainingSeconds, secondsUntilSwitch)),
-    categoryColor
+    state: phase.state,
+    stateLabel: phase.state === 'break' ? '休息中' : (category?.name || '任务') + '中',
+    countdownLabel: phase.label,
+    countdown: Planner.pref().seconds ? formatCountdown(phase.remaining) : Math.ceil(phase.remaining / 60) + '分',
+    progress: phase.progress,
+    categoryColor: category?.color || '#8b96a3'
   };
-}
-
-function floatingTaskElapsedSeconds(task, now) {
-  const interval = taskInterval(task);
-  if (!interval) return 0;
-  return Math.max(0, Math.floor((now.getTime() - interval.start.getTime()) / 1000));
-}
-
-function floatingTaskRemainingSeconds(task, now) {
-  const duration = taskDurationMinutes(task);
-  return Math.max(0, duration * 60 - floatingTaskElapsedSeconds(task, now));
 }
 
 function formatCountdown(totalSeconds) {
@@ -2210,133 +1607,6 @@ function updateTaskDateAfterMidnight(previousDate, today) {
   setDateInputValue(taskDateFilter, today);
   activePlanningDates.add(today);
   renderTasks({ scrollToCurrent: true, forceScroll: true });
-}
-
-function openTutorialConfirmModal() {
-  previousTutorialPage = currentPageKey();
-  tutorialConfirmModal.classList.remove('hidden');
-  tutorialYesButton.focus();
-}
-
-function closeTutorialConfirmModal() {
-  tutorialConfirmModal.classList.add('hidden');
-}
-
-async function startTutorial() {
-  closeTutorialConfirmModal();
-  tutorialStepIndex = 0;
-  tutorialOverlay.classList.remove('hidden');
-  await showTutorialStep();
-}
-
-async function showTutorialStep() {
-  const step = tutorialSteps[tutorialStepIndex];
-  if (!step) return;
-
-  showPage(step.page);
-  if (step.page === 'settings' && step.settingPanel) showSettingsPanel(step.settingPanel);
-  if (step.page === 'tasks') renderTasks();
-  if (step.page === 'records') {
-    showRecordsView(step.recordsView || 'editor');
-    renderJournalList();
-    renderSelectedJournal();
-  }
-
-  await waitForPaint();
-  scrollTutorialTargetIntoView(step);
-  await waitForPaint();
-
-  tutorialCounter.textContent = tutorialStepIndex < tutorialSteps.length - 1
-    ? `第 ${tutorialStepIndex + 1} / ${tutorialSteps.length - 1} 步`
-    : '';
-  tutorialTitle.textContent = step.title;
-  tutorialText.textContent = step.text;
-  tutorialPrevButton.disabled = tutorialStepIndex === 0;
-  tutorialPrevButton.classList.toggle('hidden', tutorialStepIndex === tutorialSteps.length - 1);
-  tutorialNextButton.classList.toggle('hidden', tutorialStepIndex === tutorialSteps.length - 1);
-  const isFinalStep = tutorialStepIndex === tutorialSteps.length - 1;
-  tutorialCloseButton.textContent = isFinalStep ? '完成' : '退出教程';
-  tutorialCloseButton.classList.toggle('primary-button', isFinalStep);
-  tutorialCloseButton.classList.toggle('secondary-button', !isFinalStep);
-  tutorialCloseButton.classList.toggle('is-final', isFinalStep);
-
-  positionTutorialOverlay();
-}
-
-async function showPreviousTutorialStep() {
-  if (tutorialStepIndex <= 0) return;
-  tutorialStepIndex -= 1;
-  await showTutorialStep();
-}
-
-async function showNextTutorialStep() {
-  if (tutorialStepIndex >= tutorialSteps.length - 1) return;
-  tutorialStepIndex += 1;
-  await showTutorialStep();
-}
-
-function finishTutorial() {
-  tutorialOverlay.classList.add('hidden');
-  const returnPage = pages[previousTutorialPage] ? previousTutorialPage : 'tasks';
-  showPage(returnPage);
-  if (returnPage === 'tasks') renderTasks({ scrollToCurrent: true, forceScroll: true });
-}
-
-function scrollTutorialTargetIntoView(step) {
-  const target = getTutorialTarget(step);
-  if (!target) return;
-  target.scrollIntoView({ block: step.scrollBlock || 'center', inline: 'center' });
-}
-
-function positionTutorialOverlay() {
-  const step = tutorialSteps[tutorialStepIndex];
-  const target = getTutorialTarget(step);
-
-  if (!step || !target) {
-    tutorialHighlight.classList.add('hidden');
-    tutorialArrow.classList.add('hidden');
-    return;
-  }
-
-  const rect = target.getBoundingClientRect();
-  const padding = 8;
-  tutorialHighlight.classList.remove('hidden');
-  tutorialArrow.classList.remove('hidden');
-  tutorialHighlight.style.left = `${Math.max(0, rect.left - padding)}px`;
-  tutorialHighlight.style.top = `${Math.max(0, rect.top - padding)}px`;
-  tutorialHighlight.style.width = `${Math.min(window.innerWidth, rect.width + padding * 2)}px`;
-  tutorialHighlight.style.height = `${Math.min(window.innerHeight, rect.height + padding * 2)}px`;
-
-  const cardRect = tutorialCard.getBoundingClientRect();
-  const cardCenter = {
-    x: cardRect.left + cardRect.width / 2,
-    y: cardRect.top + cardRect.height / 2
-  };
-  const targetPoint = closestPointOnRect(rect, cardCenter);
-  const startPoint = closestPointOnRect(cardRect, targetPoint);
-
-  tutorialArrow.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
-  tutorialArrowLine.setAttribute('x1', String(startPoint.x));
-  tutorialArrowLine.setAttribute('y1', String(startPoint.y));
-  tutorialArrowLine.setAttribute('x2', String(targetPoint.x));
-  tutorialArrowLine.setAttribute('y2', String(targetPoint.y));
-}
-
-function closestPointOnRect(rect, point) {
-  const clampedX = Math.max(rect.left, Math.min(point.x, rect.right));
-  const clampedY = Math.max(rect.top, Math.min(point.y, rect.bottom));
-  const distances = [
-    { x: clampedX, y: rect.top, value: Math.abs(point.y - rect.top) },
-    { x: clampedX, y: rect.bottom, value: Math.abs(point.y - rect.bottom) },
-    { x: rect.left, y: clampedY, value: Math.abs(point.x - rect.left) },
-    { x: rect.right, y: clampedY, value: Math.abs(point.x - rect.right) }
-  ];
-  return distances.sort((a, b) => a.value - b.value)[0];
-}
-
-function getTutorialTarget(step) {
-  if (!step || !step.targetSelector) return null;
-  return document.querySelector(step.targetSelector);
 }
 
 function currentPageKey() {
@@ -2360,7 +1630,8 @@ function updateContextualNowButton() {
       ? statsButton
       : { label: '现', title: '定位当前任务' };
 
-  contextualNowButtonLabel.textContent = state.label;
+  contextualNowButtonLabel.textContent = state.title;
+  DailyHome.syncHeader();
   const shortcut = configuredShortcuts().contextualNow;
   const description = `${state.title}（${shortcut}）`;
   backToCurrentTaskButton.title = description;
@@ -2501,6 +1772,7 @@ async function resetContextualNowShortcut() {
 }
 
 function handleConfiguredShortcut(event) {
+  if (document.querySelector('dialog[open]')) return;
   if (shortcutCaptureActive || event.repeat) return;
   if (shortcutFromEvent(event) !== configuredShortcuts().contextualNow) return;
   event.preventDefault();
@@ -2529,7 +1801,7 @@ async function goToTodayJournal() {
   showRecordsView('editor');
   const previousDate = committedDateInputValue(journalDate);
   setDateInputValue(journalDate, today, { trigger: true });
-  if (previousDate === today) renderSelectedJournal();
+  if (previousDate === today) journalContent.focus();
 }
 
 async function goToCurrentProfilePeriod() {
@@ -2986,7 +2258,58 @@ function markScheduleTimeConflicts(rows) {
   return conflictedIndexes;
 }
 
+async function previewQuickPlan(text) {
+  const entry = document.getElementById('quickEntry');
+  const reference = getDailyPlanVoiceReferenceDate();
+  try {
+    const parsed = await window.whbr.parseTaskText(text, reference, taskCategories().map((category) => category.name));
+    if (!entry.open || !dailyPlanEmbedded || reference !== getDailyPlanVoiceReferenceDate()) return;
+    const candidates = parsed?.result?.tasks;
+    if (!parsed?.ok || !candidates?.length) {
+      document.getElementById('quickError').textContent = '请写清起止时间，例如“下午三点到四点开会”。';
+      return;
+    }
+    const date = candidates[0].date;
+    if (candidates.some((candidate) => candidate.date !== date)) {
+      document.getElementById('quickError').textContent = '识别到了不同的日期，请每次填入同一天的安排。';
+      return;
+    }
+    const filled = Array.from(dailyPlanTableBody.rows).some((row) => !isUnusedPlanRow(row));
+    if (isSelectableDate(date) && date !== reference) {
+      if (filled || dailyPlanRangeMode === 'weekday') {
+        document.getElementById('quickError').textContent = '识别到 ' + date + '，与当前编排日期不同。请先核对表格日期，或只填写时间和任务。';
+        return;
+      }
+      setDateInputValue(dailyPlanDate, date);
+    }
+    entry.close();
+    quickPlanOpen = true;
+    removeUnusedPlanRows();
+    const firstAdded = dailyPlanTableBody.rows.length;
+    for (const candidate of candidates) {
+      const row = normalizeDailyPlanVoiceCandidate(candidate);
+      addDailyPlanRow('', { ...row, planDetails: row.details });
+    }
+    clearDailyPlanValidationMessage();
+    setDailyPlanImportNotice('已填入 ' + candidates.length + ' 项。核对日期和时间后再保存。');
+    focusDailyPlanGridCell(firstAdded, 1);
+  } catch (error) {
+    document.getElementById('quickError').textContent = error.message;
+  }
+}
+
+function isUnusedPlanRow(row) {
+  return row.dataset.example === 'true'
+    && !row.querySelector('.daily-plan-title-input').value.trim()
+    && !row.querySelector('.daily-plan-details-input').value.trim();
+}
+
+function removeUnusedPlanRows() {
+  Array.from(dailyPlanTableBody.rows).filter(isUnusedPlanRow).forEach((row) => row.remove());
+}
+
 function openDailyPlanTableModal(options = {}) {
+  quickPlanOpen = false;
   dailyPlanPurpose = options.purpose === 'template' ? 'template' : 'tasks';
   const shouldEmbed = options.embedded === true;
   const dailyPlanView = clean(options.view) || (dailyPlanPurpose === 'template' ? 'templates' : 'compose');
@@ -2999,15 +2322,11 @@ function openDailyPlanTableModal(options = {}) {
     dailyPlanTableIntro.textContent = '';
     dailyPlanTableIntro.classList.add('hidden');
   }
-  if (dailyPlanDateToolbar) {
-    dailyPlanDateToolbar.classList.remove('hidden');
-  }
-  if (saveDailyPlanTableButton) {
-    saveDailyPlanTableButton.textContent = dailyPlanPurpose === 'template' ? '命名模板并保存' : '确定安排';
-  }
-  if (saveDailyPlanAsTemplateButton) {
-    saveDailyPlanAsTemplateButton.classList.toggle('hidden', dailyPlanPurpose === 'template');
-  }
+  const creatingTemplate = dailyPlanPurpose === 'template';
+  dailyPlanDateToolbar.hidden = creatingTemplate;
+  newTemplateName.closest('label').hidden = !creatingTemplate;
+  newTemplateName.value = '';
+  saveDailyPlanTableButton.textContent = creatingTemplate ? '保存模板' : '确定安排';
   if (dailyPlanImportNotice) {
     dailyPlanImportNotice.textContent = '';
     dailyPlanImportNotice.classList.add('hidden');
@@ -3025,8 +2344,14 @@ function openDailyPlanTableModal(options = {}) {
   syncDailyPlanDateMode();
   dailyPlanTableBody.innerHTML = '';
   clearDailyPlanVoiceParsedState({ clearText: true });
-  addDailyPlanRow('09:00-11:30');
-  addDailyPlanRow('14:00-17:30');
+  if (creatingTemplate) addDailyPlanRow();
+  else for (const range of ['09:00-11:30', '14:00-17:30']) {
+    const row = addDailyPlanRow(range);
+    row.dataset.example = 'true';
+    const keep = () => { delete row.dataset.example; };
+    row.addEventListener('input', keep, { once: true });
+    row.addEventListener('change', keep, { capture: true, once: true });
+  }
   dailyPlanVoiceCanceled = false;
   dailyPlanVoiceFinalReceived = false;
   setDailyPlanVoiceControls('idle');
@@ -3040,17 +2365,20 @@ function openDailyPlanTableModal(options = {}) {
     dailyPlanEmbedded = false;
     dailyPlanTableModal.classList.remove('hidden');
   }
-  requestAnimationFrame(() => focusDailyPlanGridCell(0, 0));
+  requestAnimationFrame(() => creatingTemplate ? newTemplateName.focus() : focusDailyPlanGridCell(0, 1));
 }
 
 function closeDailyPlanTableModal() {
+  if (createTaskWorkbenchCard.inert) return;
   const embedded = dailyPlanEmbedded;
+  const template = dailyPlanPurpose === 'template';
   if (dailyPlanVoiceRecording) void cancelDailyPlanVoiceInput();
   setDailyPlanVoicePageVisible(false);
   dailyPlanTableModal.classList.add('hidden');
   dailyPlanPurpose = 'tasks';
   dailyPlanEmbedded = false;
-  if (embedded) showCreateTaskPlaceholder();
+  if (embedded && template) openTemplateLibrary();
+  else if (embedded) closeTemplateMenuModal();
 }
 
 function openDailyPlanVoicePage() {
@@ -3078,7 +2406,7 @@ async function toggleDailyPlanVoiceInput() {
 }
 
 async function startDailyPlanVoiceInput() {
-  if (journalVoiceRecording || asrTestRecording || microphoneTestRecording) {
+  if (JournalVoice.busy() || asrTestRecording || microphoneTestRecording) {
     setDailyPlanVoiceStatus('请先停止其他正在使用麦克风的操作。', true);
     return;
   }
@@ -3526,12 +2854,7 @@ function applyDailyPlanVoiceTasks() {
     return;
   }
 
-  Array.from(dailyPlanTableBody.querySelectorAll('tr')).forEach((row) => {
-    const title = clean(row.querySelector('.daily-plan-title-input')?.value);
-    const details = clean(row.querySelector('.daily-plan-details-input')?.value);
-    if (!title && !details) row.remove();
-  });
-
+  removeUnusedPlanRows();
   dailyPlanVoiceParsedCandidates.forEach((candidate) => {
     addDailyPlanRow(`${candidate.startTime}-${candidate.endTime}`, {
       title: candidate.title,
@@ -3547,7 +2870,7 @@ function applyDailyPlanVoiceTasks() {
   setDailyPlanVoiceStatus('尚未开始语音识别。');
   closeDailyPlanVoicePage();
   setStatus(dailyPlanPurpose === 'template'
-    ? `已将 ${count} 条语音解析结果填入模板内容，请核对后点击“命名模板并保存”。`
+    ? `已填入 ${count} 条任务，请核对后为模板命名。`
     : `已将 ${count} 条语音解析结果填入创建任务列表，请核对后点击“确定安排”。`, 'hidden');
 }
 
@@ -3573,14 +2896,14 @@ async function importDailyPlanFile() {
     }
 
     if (dailyPlanRangeMode === 'date' && result.selectedDate && result.selectedDate !== targetDate) {
+      if (!Array.from(dailyPlanTableBody.rows).every(isUnusedPlanRow)) {
+        setDailyPlanImportNotice('文件中的日期为 ' + result.selectedDate + '，与当前编排日期不同。已保留表格内容，请先核对日期。', true);
+        return;
+      }
       setDateInputValue(dailyPlanDate, result.selectedDate);
     }
 
-    Array.from(dailyPlanTableBody.querySelectorAll('tr')).forEach((row) => {
-      const title = clean(row.querySelector('.daily-plan-title-input')?.value);
-      const details = clean(row.querySelector('.daily-plan-details-input')?.value);
-      if (!title && !details) row.remove();
-    });
+    removeUnusedPlanRows();
 
     result.candidates.forEach((candidate) => {
       const category = taskCategoryFromInput(candidate.category);
@@ -3594,7 +2917,7 @@ async function importDailyPlanFile() {
     clearDailyPlanValidationMessage();
     const source = result.fileName ? `《${result.fileName}》` : '文件';
     const nextStep = dailyPlanPurpose === 'template'
-      ? '请核对后点击“命名模板并保存”。'
+      ? '请核对后为模板命名。'
       : '请核对后点击“确定安排”。';
     const recognitionMessage = result.message ? `${result.message} ` : '';
     setDailyPlanImportNotice(`已从${source}预填 ${result.candidates.length} 条任务。${recognitionMessage}${nextStep}`);
@@ -3708,7 +3031,7 @@ function addDailyPlanRow(timeRange = '', values = {}) {
 
   const typeCell = document.createElement('td');
   typeCell.className = 'daily-plan-type-cell';
-  const typeSelect = createTypeSelect(values.typeId || values.type);
+  const typeSelect = createTypeSelect(values.typeId || values.type || newTaskCategory(dailyPlanDate.value)?.id);
   typeSelect.addEventListener('change', clearDailyPlanValidationMessage);
   typeSelect.addEventListener('keydown', handleDailyPlanGridKeydown);
   typeCell.appendChild(typeSelect);
@@ -3731,6 +3054,7 @@ function addDailyPlanRow(timeRange = '', values = {}) {
 
   row.append(timeCell, contentCell, typeCell, actionCell);
   dailyPlanTableBody.appendChild(row);
+  return row;
 }
 
 function createDailyPlanClockInput(value, label) {
@@ -3759,7 +3083,7 @@ function createDailyPlanClockInput(value, label) {
 }
 
 function dailyPlanClockValue(control) {
-  return normalizeTime(control && control.dataset ? control.dataset.time : '');
+  return control?.dataset.time ? normalizeTime(control.dataset.time) : '';
 }
 
 function validateDailyPlanClockInput(control) {
@@ -3961,8 +3285,8 @@ function showDailyPlanValidationMessage(message, control = null) {
   }
 }
 
-async function saveDailyPlanTable(options = {}) {
-  const saveAsTemplate = options.asTemplate === true || dailyPlanPurpose === 'template';
+async function saveDailyPlanTable() {
+  if (createTaskWorkbenchCard.inert) return;
   clearDailyPlanValidationMessage();
   const rowIssues = [];
   let firstInvalidControl = null;
@@ -3979,8 +3303,9 @@ async function saveDailyPlanTable(options = {}) {
 
       const startTime = dailyPlanClockValue(startTimeInput);
       const endTime = dailyPlanClockValue(endTimeInput);
-      const validStart = validateDailyPlanClockInput(startTimeInput);
-      const validEnd = validateDailyPlanClockInput(endTimeInput);
+      const untimed = !startTime && !endTime;
+      const validStart = untimed || validateDailyPlanClockInput(startTimeInput);
+      const validEnd = untimed || validateDailyPlanClockInput(endTimeInput);
       titleInput.classList.toggle('time-invalid', !title);
       titleInput.setAttribute('aria-invalid', String(!title));
       if (!validStart || !validEnd || !title) {
@@ -4012,16 +3337,14 @@ async function saveDailyPlanTable(options = {}) {
   }
 
   if (planRows.length === 0) {
-    showDailyPlanValidationMessage('还没有可继续处理的任务。请至少填写一行任务名称，并选择开始和结束时间。', dailyPlanTableBody.querySelector('.daily-plan-title-input'));
+    showDailyPlanValidationMessage('请至少填写一行任务名称。时段可以留空。', dailyPlanTableBody.querySelector('.daily-plan-title-input'));
     return;
   }
 
-  if (saveAsTemplate) {
-    const embedded = dailyPlanEmbedded;
-    const templateView = dailyPlanPurpose === 'template' ? 'templates' : 'compose';
-    const weekdays = dailyPlanRangeMode === 'weekday' ? selectedDailyPlanWeekdays() : [];
-    if (dailyPlanRangeMode === 'weekday' && weekdays.length === 0) {
-      showDailyPlanValidationMessage('请至少选择一个适用星期。', dailyPlanWeekdayButtons[0]);
+  if (dailyPlanPurpose === 'template') {
+    const name = clean(newTemplateName.value);
+    if (!name) {
+      showDailyPlanValidationMessage('请给模板起个名字。', newTemplateName);
       return;
     }
     const items = planRows.map((planRow) => ({
@@ -4032,13 +3355,7 @@ async function saveDailyPlanTable(options = {}) {
       typeId: planRow.typeId,
       type: taskCategoryById(planRow.typeId)?.name || ''
     }));
-    if (!embedded) closeDailyPlanTableModal();
-    openSaveTaskTemplateModal(items, {
-      embedded,
-      view: templateView,
-      weekdays,
-      returnContext: embedded ? { purpose: dailyPlanPurpose, view: templateView } : null
-    });
+    if (await saveTemplate(name, items)) closeDailyPlanTableModal();
     return;
   }
 
@@ -4061,6 +3378,7 @@ async function saveDailyPlanTable(options = {}) {
         title: planRow.title,
         startTime: planRow.startTime,
         endTime: planRow.endTime,
+        timeUnspecified: !planRow.startTime,
         date,
         weekday: weekdayFromDate(date),
         location: '',
@@ -4105,18 +3423,16 @@ async function saveDailyPlanTable(options = {}) {
     if (!response || response.response !== 0) return;
   }
 
-  tasks = [...tasks, ...analysis.addedTasks];
+  if (!await commitPlanChanges({ tasks: tasks.concat(analysis.addedTasks) })) return;
   setDateInputValue(taskDateFilter, dates[0]);
   dates.forEach((date) => activePlanningDates.add(date));
-  await saveState();
-  const embedded = dailyPlanEmbedded;
+  if (quickPlanOpen) planningUi.clearQuickPlan();
   closeDailyPlanTableModal();
-  if (embedded) closeTemplateMenuModal();
   renderAll();
   const conflictText = analysis.conflictingAddedTasks.length > 0
     ? `，其中 ${analysis.conflictingAddedTasks.length} 条存在时间冲突`
     : '';
-  setStatus(`已为 ${dateLabel} 新增 ${analysis.addedTasks.length} 条安排，跳过 ${analysis.duplicateTasks.length} 条重复任务${conflictText}。`, 'hidden');
+  setStatus(`已为 ${dateLabel} 新增 ${analysis.addedTasks.length} 条安排，跳过 ${analysis.duplicateTasks.length} 条重复任务${conflictText}。`, '', 4500);
 }
 
 function selectedDailyPlanDates() {
@@ -4146,6 +3462,7 @@ function selectedDailyPlanDates() {
 }
 
 function renderTasks(options = {}) {
+  Planner.renderCount();
   const selectedDate = clean(taskDateFilter.value);
   const ownedTasks = selectedDate
     ? tasks.filter((task) => isRenderableTask(task) && normalizeDate(task.date) === selectedDate)
@@ -4156,121 +3473,35 @@ function renderTasks(options = {}) {
   renderDailyGuide(selectedDate, ownedTasks);
   renderDailyDeadlineNotice(selectedDate);
   renderTaskDurationSummary(ownedTasks);
-  emptyState.classList.add('hidden');
   taskWorkspace.classList.remove('hidden');
   renderTaskReviewNavigator();
-  taskList.innerHTML = '';
-
   const sortedTasks = sortTasksForDisplay(visibleTasks);
-  const conflictingTaskIds = findConflictingTaskIds(sortedTasks);
+  if (planningUi.chronological) {
+    sortedTasks.sort((a, b) => Number(Boolean(b._viewCarryover)) - Number(Boolean(a._viewCarryover))
+      || normalizeTime(a.startTime).localeCompare(normalizeTime(b.startTime)));
+  }
+  const conflictingTaskIds = dayConflicts(sortedTasks, selectedDate);
+  planningUi.renderWeek(selectedDate, formatLocalDate(currentEffectiveNow || new Date()));
+  planningUi.renderTotals(ownedTasks, conflictingTaskIds.size);
 
-  sortedTasks.forEach((task) => {
-    const card = document.createElement('article');
-    card.className = 'task-card';
-    const hasTimeConflict = conflictingTaskIds.has(task.id);
-    if (hasTimeConflict) {
-      card.classList.add('task-time-conflict');
-      card.title = '这个时间段与其他任务的实际时间重叠，请修改开始或结束时间。';
-    }
-    card.dataset.taskId = task.id;
-    card.dataset.viewCarryover = task._viewCarryover ? 'true' : 'false';
-    if (task._viewCarryover) card.classList.add('task-carryover');
-    card.addEventListener('dragover', handleTaskDragOver);
-    card.addEventListener('drop', handleTaskDrop);
-
-    const time = document.createElement('div');
-    time.className = 'task-time task-time-editor';
-    time.classList.toggle('task-time-conflict-text', hasTimeConflict);
-    const startInput = createTaskTimeButton(task, 'startTime', '开始时间');
-    startInput.classList.toggle('time-conflict', hasTimeConflict);
-    const separator = document.createElement('span');
-    separator.textContent = '-';
-    const endInput = createTaskTimeButton(task, 'endTime', '结束时间');
-    endInput.classList.toggle('time-conflict', hasTimeConflict);
-    time.append(startInput, separator, endInput);
-
-    const body = document.createElement('div');
-    body.className = 'task-body-editor';
-    const title = createInlineInput('text', task.title, '任务条目');
-    title.className = 'inline-field task-title-input';
-    title.addEventListener('blur', () => updateTaskField(task.id, 'title', title.value));
-    title.addEventListener('keydown', blurOnEnter);
-    const typeSelect = createTypeSelect(task.typeId || task.type);
-    typeSelect.classList.add('task-card-type-select');
-    styleTaskCategoryControl(typeSelect, taskCategoryById(typeSelect.value));
-    typeSelect.addEventListener('change', () => updateTaskField(task.id, 'typeId', typeSelect.value));
-    const locationText = formatMeta(task);
-    let meta = null;
-    if (locationText) {
-      meta = document.createElement('div');
-      meta.className = 'task-meta';
-      const location = document.createElement('span');
-      location.textContent = locationText;
-      meta.appendChild(location);
-    }
-    const planDetails = document.createElement('textarea');
-    planDetails.className = 'inline-field task-plan-input';
-    planDetails.placeholder = '点击填写具体内容';
-    planDetails.value = task.planDetails || '';
-    planDetails.addEventListener('blur', () => updateTaskField(task.id, 'planDetails', planDetails.value));
-    body.append(title);
-    body.appendChild(planDetails);
-    if (meta) body.appendChild(meta);
-
-    const actions = document.createElement('div');
-    actions.className = 'task-card-actions';
-    const deleteButton = document.createElement('button');
-    deleteButton.className = 'task-delete-button';
-    deleteButton.type = 'button';
-    deleteButton.setAttribute('aria-label', '删除条目');
-    deleteButton.textContent = '×';
-    deleteButton.addEventListener('click', () => deleteTask(task.id));
-    const statusSelect = createTaskStatusSelect(task);
-    const statusControl = document.createElement('div');
-    statusControl.className = `task-status-control status-${statusClass(statusSelect.value)}`;
-    const statusIcon = document.createElement('span');
-    statusIcon.className = 'task-status-icon';
-    statusIcon.setAttribute('aria-hidden', 'true');
-    statusControl.append(statusSelect, statusIcon);
-    updateTaskStatusIcon(statusSelect);
-    statusSelect.addEventListener('change', () => {
-      statusSelect.className = `task-status-select status-${statusClass(statusSelect.value)}`;
-      statusControl.className = `task-status-control status-${statusClass(statusSelect.value)}`;
-      updateTaskStatusIcon(statusSelect);
-      const status = statusSelect.value === '推定完成' ? '未评价' : statusSelect.value;
-      void updateTaskField(task.id, 'status', status, { render: false });
-    });
-    const noteButton = document.createElement('button');
-    noteButton.className = `task-note-button${clean(task.details) ? ' has-note' : ''}`;
-    noteButton.type = 'button';
-    noteButton.textContent = '✎';
-    noteButton.title = clean(task.details) ? '查看任务备注' : '添加任务备注';
-    noteButton.setAttribute('aria-label', noteButton.title);
-    noteButton.addEventListener('click', () => openTaskEditModal(task.id));
-    const dragHandle = document.createElement('div');
-    dragHandle.className = 'drag-handle';
-    dragHandle.draggable = true;
-    dragHandle.title = '长按拖动调整顺序';
-    dragHandle.textContent = '≡';
-    if (task._viewCarryover) {
-      dragHandle.draggable = false;
-      dragHandle.classList.add('is-disabled');
-      dragHandle.title = '请在开始日期调整顺序';
-    } else {
-      dragHandle.addEventListener('dragstart', (event) => handleTaskDragStart(event, task.id));
-      dragHandle.addEventListener('dragend', handleTaskDragEnd);
-    }
-    actions.append(deleteButton, typeSelect, statusControl, noteButton, dragHandle);
-
-    card.append(time, body, actions);
-    taskList.appendChild(card);
-  });
-
-  taskList.appendChild(createTaskListActions(ownedTasks.length));
+  DailyHome.renderDay(selectedDate, ownedTasks, sortedTasks);
+  const rows = document.createDocumentFragment();
+  for (const task of sortedTasks) {
+    rows.append(DailyHome.card(task, conflictingTaskIds.has(task.id)));
+  }
+  taskList.replaceChildren(rows, taskListFooter);
   updateTaskTemporalView({
     scrollToCurrent: Boolean(options.scrollToCurrent),
     forceScroll: Boolean(options.forceScroll)
   });
+}
+
+function dayConflicts(visible, date) {
+  const tomorrow = shiftDate(date, 1);
+  const adjacent = visible.some((item) => taskCrossesMidnight(item) && !item._viewCarryover)
+    ? tasks.filter((task) => task.date === tomorrow && isRenderableTask(task)) : [];
+  const all = findConflictingTaskIds([...visible, ...adjacent]);
+  return new Set(visible.filter((task) => all.has(task.id)).map((task) => task.id));
 }
 
 function renderDailyGuide(selectedDate, ownedTasks) {
@@ -4279,7 +3510,7 @@ function renderDailyGuide(selectedDate, ownedTasks) {
   const categories = taskCategories();
   const moods = dailyMoods(categories);
   const savedMoodId = moods[date] || '';
-  const suggestedCategory = suggestedDailyMood(ownedTasks, categories) || defaultTaskCategory(categories);
+  const suggestedCategory = suggestedDailyMood(ownedTasks, categories) || newTaskCategory(date);
 
   dailyMoodSelect.replaceChildren();
   categories.filter((category) => category.active || category.id === savedMoodId).forEach((category) => {
@@ -4320,8 +3551,7 @@ async function saveDailyMood() {
   const category = taskCategoryById(dailyMoodSelect.value);
   if (category) moods[date] = category.id;
   else delete moods[date];
-  profile = { ...normalizedProfile(), dailyMoods: moods };
-  await saveState();
+  await DayUi.commit({ profile: { ...normalizedProfile(), dailyMoods: moods } });
   renderTasksPreservingScroll();
 }
 
@@ -4391,7 +3621,7 @@ function createGoalListItem(goal, today, options = {}) {
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'goal-remove-button';
-  remove.textContent = '×';
+  remove.textContent = '删除';
   remove.title = `删除事项：${goal.title}`;
   remove.setAttribute('aria-label', remove.title);
   remove.addEventListener('click', () => void removeGoal(goal.id));
@@ -4535,9 +3765,10 @@ async function addGoal(event) {
 }
 
 async function removeGoal(goalId) {
+  const selected = goalsForProfile().find((goal) => goal.id === goalId);
+  if (!selected || !await DailyHome.ask('删除「' + selected.title + '」？', '这条长期事项和它的具体安排会一并删除。已安排的任务会保留。', '确认删除', true)) return;
   const goals = goalsForProfile().filter((goal) => goal.id !== goalId);
-  profile = { ...normalizedProfile(), goals };
-  await saveState();
+  await DayUi.commit({ profile: { ...normalizedProfile(), goals } });
   renderGoalList();
 }
 
@@ -4654,7 +3885,7 @@ function renderProfileStats() {
       card.addEventListener('click', () => openTaskStatusReview(reviewStatus, rangeTasks));
     }
     const title = document.createElement('span');
-    title.textContent = label;
+    title.textContent = reviewStatus && !card.disabled ? '查看' + label : label;
     const strong = document.createElement('strong');
     strong.textContent = value;
     const percentage = document.createElement('small');
@@ -4665,6 +3896,9 @@ function renderProfileStats() {
   });
 
   renderProfilePlanAllocation(rangeDates, rangeTasks, minutesByType, totalMinutes);
+  periodAssessmentHint.textContent = `完成的 ${statusCounts.done} 项中，手动确认 ${statusCounts.done - statusCounts.inferred} 项，到点自动标记 ${statusCounts.inferred} 项。`;
+  periodAssessmentButton.disabled = !statusCounts.inferred;
+  periodAssessmentButton.onclick = () => openTaskStatusReview('推定完成', rangeTasks);
 }
 
 function openTaskStatusReview(status, rangeTasks) {
@@ -4739,7 +3973,7 @@ function renderTaskReviewNavigator() {
   const active = taskReviewIndex >= 0 && taskReviewIndex < taskReviewTaskIds.length;
   taskReviewNavigator.classList.toggle('hidden', !active);
   if (!active) return;
-  const label = taskStatusLabel(taskReviewStatus);
+  const label = taskReviewStatus === '推定完成' ? '自动完成' : taskStatusLabel(taskReviewStatus);
   taskReviewLabel.textContent = `状态复核 · ${label} · ${taskReviewIndex + 1} / ${taskReviewTaskIds.length}`;
   if (taskReviewPreviousButton) taskReviewPreviousButton.disabled = taskReviewIndex <= 0;
   if (taskReviewNextButton) taskReviewNextButton.disabled = taskReviewIndex >= taskReviewTaskIds.length - 1;
@@ -4877,7 +4111,7 @@ function renderProfilePlanAllocation(rangeDates, rangeTasks, minutesByType, tota
 function renderTaskAllocationTrack(track, taskItems, capacityMinutes, options = {}) {
   const minutesByType = sumTaskMinutesByType(taskItems);
   const total = Object.values(minutesByType).reduce((sum, minutes) => sum + minutes, 0);
-  const capacity = Math.max(Number(capacityMinutes) || 0, 1);
+  const capacity = Math.max(Number(capacityMinutes) || 0, total, 1);
   const entries = taskSummaryCategories(minutesByType)
     .map((category) => ({ category, minutes: minutesByType[category.id] || 0 }))
     .filter((entry) => entry.minutes > 0);
@@ -5074,6 +4308,7 @@ function renderAll({ taskRenderOptions = {} } = {}) {
 }
 
 function showPage(page) {
+  if (page !== 'records') JournalVoice.pauseAll();
   const nextPage = pages[page];
   if (!nextPage) return;
   const previousPage = Object.values(pages).find((section) => section.classList.contains('active'));
@@ -5099,13 +4334,14 @@ function showPage(page) {
   Object.values(pages).forEach((section) => section.classList.remove('active'));
   nextPage.classList.add('active');
   pageTitle.textContent = pageTitleFor(page);
-  if (goalManagerButton) goalManagerButton.classList.toggle('hidden', page !== 'tasks');
+  DailyHome.dismissPopovers();
   if (page !== 'tasks') closeGoalDrawer();
   updateContextualNowButton();
   updateSettingsAsrDownloadProgress();
+  if (page === 'tasks') updateTaskTemporalView();
   if (page === 'records') showRecordsView('editor');
   if (page === 'profile') renderProfileStats();
-  if (page === 'settings') clearSettingsPanel();
+  if (page === 'settings') showSettingsPanel('task-categories');
   if (shouldAnimate) animatePageTransition(nextPage);
 }
 
@@ -5146,6 +4382,7 @@ function animatePageTransition(nextPage) {
 }
 
 function showRecordsView(view) {
+  JournalVoice.pauseAll();
   recordsView = view === 'list' ? 'list' : 'editor';
   if (recordsLayout) {
     recordsLayout.classList.toggle('is-list-view', recordsView === 'list');
@@ -5155,43 +4392,21 @@ function showRecordsView(view) {
   if (journalEditorPanel) journalEditorPanel.classList.toggle('hidden', recordsView === 'list');
   if (recordsListPanel) recordsListPanel.classList.toggle('hidden', recordsView !== 'list');
   if (recordsView === 'list') renderJournalList();
+  DailyHome.syncHeader();
 }
 
-function showSettingsCategory(categoryKey, panelKey = '') {
-  const normalizedCategory = clean(categoryKey);
-  const normalizedPanel = clean(panelKey);
-  settingsCategoryButtons.forEach((button) => {
-    button.classList.toggle('active', button.dataset.settingsCategory === normalizedCategory);
-  });
-  settingsCategoryMenus.forEach((menu) => {
-    menu.classList.toggle('hidden', menu.dataset.settingsCategoryMenu !== normalizedCategory);
-  });
-  document.querySelector('.settings-menu-root')?.classList.toggle('hidden', Boolean(normalizedCategory));
+function showSettingsPanel(key) {
   settingsMenuButtons.forEach((button) => {
-    button.classList.toggle('active', button.dataset.settingsPanel === normalizedPanel);
+    const active = button.dataset.settingsPanel === key;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
   });
-  settingsPanels.forEach((panel) => {
-    panel.classList.toggle('hidden', panel.dataset.settingsPanel !== normalizedPanel);
-  });
-  if (settingsEmptyPanel) settingsEmptyPanel.classList.toggle('hidden', Boolean(normalizedPanel));
-  if (normalizedPanel === 'shortcuts') renderShortcutSettings();
-  if (normalizedPanel === 'updates') void refreshUpdateStatus();
-  if (normalizedPanel === 'daily-plan-generation') renderAutoPlanningSettings();
-}
-
-function showSettingsPanel(panelKey) {
-  const normalizedKey = clean(panelKey);
-  const button = Array.from(settingsMenuButtons).find((item) => item.dataset.settingsPanel === normalizedKey);
-  showSettingsCategory(button?.dataset.settingsCategory || '', normalizedKey);
-}
-
-function clearSettingsPanel() {
-  settingsCategoryButtons.forEach((button) => button.classList.remove('active'));
-  settingsCategoryMenus.forEach((menu) => menu.classList.add('hidden'));
-  document.querySelector('.settings-menu-root')?.classList.remove('hidden');
-  settingsMenuButtons.forEach((button) => button.classList.remove('active'));
-  settingsPanels.forEach((panel) => panel.classList.add('hidden'));
-  if (settingsEmptyPanel) settingsEmptyPanel.classList.remove('hidden');
+  settingsPanels.forEach((panel) => panel.classList.toggle('hidden', panel.dataset.settingsPanel !== key));
+  document.querySelector('.settings-detail').scrollTop = 0;
+  if (key === 'shortcuts') renderShortcutSettings();
+  if (key === 'updates') void refreshUpdateStatus();
+  if (key === 'daily-plan-generation') renderAutoPlanningSettings();
 }
 
 async function goToCurrentTask() {
@@ -5258,10 +4473,15 @@ function analyzeTaskBatch(candidateTasks) {
   const addedTasks = [];
   const duplicateTasks = [];
   const existingTaskIds = new Set();
+  const existingByDate = new Map();
+  for (const task of tasks) {
+    const day = normalizeDate(task.date);
+    if (!candidatesByDate.has(day) || !isRenderableTask(task)) continue;
+    if (!existingByDate.has(day)) existingByDate.set(day, []);
+    existingByDate.get(day).push(task);
+  }
   candidatesByDate.forEach((dateCandidates, date) => {
-    const existingOwnedTasks = tasks.filter((task) => (
-      isRenderableTask(task) && normalizeDate(task.date) === date
-    ));
+    const existingOwnedTasks = existingByDate.get(date) || [];
     existingOwnedTasks.forEach((task) => existingTaskIds.add(task.id));
     const partition = partitionTemplateItemsForDate(existingOwnedTasks, dateCandidates, date);
     addedTasks.push(...partition.missingItems);
@@ -5297,43 +4517,9 @@ function taskBatchConflictDetail(analysis) {
     : '实际新增的任务未发现时间冲突。';
 }
 
-async function addTaskForSelectedDate() {
-  const date = ensureSelectedDate();
-  activePlanningDates.add(date);
-  const task = createBlankTask(date);
-  tasks = mergeTasks(tasks, [task]);
-  await saveState();
-  renderTasks();
-
-  requestAnimationFrame(() => {
-    const titleInput = taskList.querySelector(`[data-task-id="${task.id}"] .task-title-input`);
-    if (titleInput) titleInput.focus();
-  });
-}
-
 function templateItemsForDate(date) {
-  return sortTasksForDisplay(tasks.filter((task) => {
-    return isRenderableTask(task)
-      && normalizeDate(task.date) === normalizeDate(date)
-      && Boolean(clean(task.title))
-      && timeToMinutes(task.startTime) !== null
-      && timeToMinutes(task.endTime) !== null;
-  })).map((task) => ({
-    startTime: normalizeTime(task.startTime),
-    endTime: normalizeTime(task.endTime),
-    title: clean(task.title),
-    planDetails: clean(task.planDetails),
-    typeId: taskCategoryForTask(task)?.id || '',
-    type: taskCategoryForTask(task)?.name || clean(task.type)
-  }));
-}
-
-function setCreateTaskActiveView(view = '') {
-  createTaskActionButtons.forEach((button) => {
-    const active = button.dataset.createTaskView === view;
-    button.classList.toggle('is-active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
+  return normalizeTaskTemplateItems(sortTasksForDisplay(tasks.filter((task) =>
+    isRenderableTask(task) && normalizeDate(task.date) === normalizeDate(date))));
 }
 
 function unmountEmbeddedCreateTaskCard() {
@@ -5347,17 +4533,8 @@ function unmountEmbeddedCreateTaskCard() {
     setDailyPlanVoicePageVisible(false);
     dailyPlanEmbedded = false;
     dailyPlanPurpose = 'tasks';
-  } else if (card === saveTaskTemplateCard) {
-    saveTaskTemplateEmbedded = false;
-    saveTaskTemplateReturnContext = null;
-    saveTaskTemplateSourceView = 'templates';
-    pendingTaskTemplateItems = null;
-    clearTaskTemplateSaveError();
-  } else if (card === reuseTemplateCard) {
-    reuseTemplateEmbedded = false;
-    reuseTemplateMode = 'manage';
+  } else if (card === templateLibrary) {
     selectedTaskTemplateId = '';
-    expandedTaskTemplateId = '';
     editingTaskTemplateId = '';
   }
 
@@ -5370,33 +4547,49 @@ function mountCreateTaskCard(view, card) {
   if (!createTaskDetailPanel || !card) return false;
   unmountEmbeddedCreateTaskCard();
   if (!createTaskCardParents.has(card)) createTaskCardParents.set(card, card.parentElement);
-  createTaskWorkbenchCard?.classList.add('has-detail');
-  createTaskDetailPanel.classList.remove('hidden');
-  createTaskPlaceholder?.classList.add('hidden');
+  const panel = card === templateLibrary ? 'library' : view;
+  createTaskWorkbenchCard.dataset.panel = panel;
+  closeTemplateMenuModalButton.textContent = panel === 'templates' ? '返回' : '关闭';
+  document.getElementById('templateMenuTitle').textContent = {
+    library: '任务模板', templates: '新建模板', compose: '批量编排'
+  }[panel];
   card.classList.add('create-task-embedded-card');
   createTaskDetailPanel.appendChild(card);
   embeddedCreateTaskCard = card;
-  setCreateTaskActiveView(view);
+  createTaskDetailPanel.scrollTop = 0;
   return true;
 }
 
-function showCreateTaskPlaceholder() {
-  unmountEmbeddedCreateTaskCard();
-  createTaskDetailPanel?.classList.remove('hidden');
-  createTaskPlaceholder?.classList.remove('hidden');
-  createTaskWorkbenchCard?.classList.remove('has-detail');
-  setCreateTaskActiveView('');
+function openTemplateMenuModal(view) {
+  document.querySelector('.shell').inert = true;
+  templateMenuModal.classList.remove('hidden');
+  if (view === 'templates') openTemplateLibrary();
+  else openDailyPlanTableModal({ purpose: 'tasks', embedded: true });
 }
 
-function openTemplateMenuModal() {
-  showCreateTaskPlaceholder();
-  templateMenuModal.classList.remove('hidden');
-  requestAnimationFrame(() => createTasksManualButton?.focus());
+// Keep the current draft in place until the local write succeeds.
+async function commitPlanChanges(changes) {
+  if (createTaskWorkbenchCard.inert) return false;
+  createTaskWorkbenchCard.inert = true;
+  try {
+    await DayUi.commit(changes);
+    return true;
+  } catch {
+    // saveState shows the storage error and DayUi.commit restores the previous state.
+    return false;
+  } finally {
+    createTaskWorkbenchCard.inert = false;
+  }
 }
 
 function closeTemplateMenuModal() {
-  showCreateTaskPlaceholder();
+  if (createTaskWorkbenchCard.inert) return;
+  if (embeddedCreateTaskCard === dailyPlanModalCard && dailyPlanPurpose === 'template') return closeDailyPlanTableModal();
+  const trigger = embeddedCreateTaskCard === templateLibrary ? reuseTemplateFromMenuButton : createTaskToolbarButton;
+  unmountEmbeddedCreateTaskCard();
   templateMenuModal.classList.add('hidden');
+  document.querySelector('.shell').inert = false;
+  trigger.focus({ preventScroll: true });
 }
 
 function configuredAutoPlanning() {
@@ -5551,6 +4744,7 @@ async function maybeGenerateScheduledPlans(now, options = {}) {
         title: item.title,
         startTime: item.startTime,
         endTime: item.endTime,
+        timeUnspecified: !item.startTime,
         date,
         weekday: weekdayFromDate(date),
         location: '',
@@ -5632,62 +4826,45 @@ function restartAutoPlanningScheduler() {
   }, delay);
 }
 
-function openSaveTaskTemplateModal(items = null, options = {}) {
-  const shouldEmbed = options.embedded === true;
-  saveTaskTemplateSourceView = clean(options.view) || 'templates';
-  saveTaskTemplateReturnContext = options.returnContext && typeof options.returnContext === 'object'
-    ? { ...options.returnContext }
-    : null;
-  const sourceItems = Array.isArray(items)
-    ? items
-    : templateItemsForDate(ensureSelectedDate());
-  pendingTaskTemplateItems = normalizeTaskTemplateItems(sourceItems);
-  pendingTaskTemplateWeekdays = normalizeTemplateWeekdays(options.weekdays);
+function openSaveTaskTemplateModal() {
+  pendingTaskTemplateItems = templateItemsForDate(ensureSelectedDate());
   const itemCount = pendingTaskTemplateItems.length;
   if (itemCount === 0) {
     pendingTaskTemplateItems = null;
-    saveTaskTemplateReturnContext = null;
-    saveTaskTemplateSourceView = 'templates';
     setStatus('当前日期没有可保存为模板的完整安排。', 'error', 4000);
     return false;
   }
 
-  taskTemplateName.value = suggestedTaskTemplateName(pendingTaskTemplateWeekdays);
-  const weekdaySummary = pendingTaskTemplateWeekdays.length
-    ? `，适用于${formatTemplateWeekdays(pendingTaskTemplateWeekdays)}`
-    : '';
-  taskTemplateSaveSummary.textContent = `将保存 ${itemCount} 条安排${weekdaySummary}，包含时间、任务内容和分类。`;
-  clearTaskTemplateSaveError();
-  if (shouldEmbed) {
-    mountCreateTaskCard(saveTaskTemplateSourceView, saveTaskTemplateCard);
-    saveTaskTemplateEmbedded = true;
-    saveTaskTemplateModal.classList.add('hidden');
-  } else {
-    saveTaskTemplateEmbedded = false;
-    saveTaskTemplateModal.classList.remove('hidden');
+  let previousSuggestion = '';
+  taskTemplateName.value = '';
+  function suggestName(picked) {
+    const nextSuggestion = picked.length === 1 ? picked[0].title.slice(0, 40) : '';
+    if (taskTemplateName.value === previousSuggestion) taskTemplateName.value = nextSuggestion;
+    previousSuggestion = nextSuggestion;
+    saveTaskTemplateForm.querySelector('[type=submit]').disabled = !picked.length;
   }
+  if (itemCount === 1) {
+    templateSaveChoices.replaceChildren(createTaskTemplatePreview(pendingTaskTemplateItems[0]));
+    suggestName(pendingTaskTemplateItems);
+  } else {
+    renderTemplateChecklist(templateSaveChoices, pendingTaskTemplateItems, false, suggestName);
+  }
+  clearTaskTemplateSaveError();
+  document.querySelector('.shell').inert = true;
+  saveTaskTemplateModal.classList.remove('hidden');
   requestAnimationFrame(() => taskTemplateName.focus());
   return true;
 }
 
-function closeSaveTaskTemplateModal(options = {}) {
-  const embedded = saveTaskTemplateEmbedded;
-  const returnContext = saveTaskTemplateReturnContext;
-  const returnToEditor = options.returnToEditor !== false && Boolean(returnContext);
+function closeSaveTaskTemplateModal() {
+  if (createTaskWorkbenchCard.inert) return;
   saveTaskTemplateModal.classList.add('hidden');
   clearTaskTemplateSaveError();
+  templateSaveChoices.onchange = null;
+  templateSaveChoices.replaceChildren();
   pendingTaskTemplateItems = null;
-  pendingTaskTemplateWeekdays = [];
-  saveTaskTemplateEmbedded = false;
-  saveTaskTemplateReturnContext = null;
-  saveTaskTemplateSourceView = 'templates';
-  if (embedded && returnToEditor) {
-    mountCreateTaskCard(returnContext.view, dailyPlanModalCard);
-    dailyPlanPurpose = returnContext.purpose;
-    dailyPlanEmbedded = true;
-  } else if (embedded) {
-    showCreateTaskPlaceholder();
-  }
+  document.querySelector('.shell').inert = false;
+  saveDaySelection.focus({ preventScroll: true });
 }
 
 function clearTaskTemplateSaveError() {
@@ -5703,110 +4880,56 @@ function showTaskTemplateSaveError(message) {
 
 async function saveCurrentDayAsTemplate(event) {
   event.preventDefault();
+  if (createTaskWorkbenchCard.inert) return;
   const name = clean(taskTemplateName.value);
-  const items = normalizeTaskTemplateItems(pendingTaskTemplateItems || templateItemsForDate(ensureSelectedDate()));
+  const items = pendingTaskTemplateItems?.length === 1
+    ? pendingTaskTemplateItems : checkedTemplateItems(templateSaveChoices, pendingTaskTemplateItems || []);
   if (!name) {
     showTaskTemplateSaveError('请输入模板名称。');
     taskTemplateName.focus();
     return;
   }
   if (items.length === 0) {
-    showTaskTemplateSaveError('当前日期没有可保存为模板的完整安排。');
+    showTaskTemplateSaveError('请勾选要保存的任务。');
     return;
   }
-
-  const templateId = `task-template-${Date.now()}`;
-  const weekdays = normalizeTemplateWeekdays(pendingTaskTemplateWeekdays);
-  const assignedWeekdays = new Set(weekdays);
-  const templates = taskTemplates().map((template) => ({
-    ...template,
-    weekdays: template.weekdays.filter((weekday) => !assignedWeekdays.has(weekday))
-  }));
-  templates.push({
-    id: templateId,
-    name,
-    createdAt: new Date().toISOString(),
-    weekdays,
-    items
-  });
-  const baseProfile = normalizedProfile();
-  const autoPlanning = normalizeAutoPlanning(baseProfile.autoPlanning, templates.map((template) => template.id));
-  const weekdayTemplateIds = { ...autoPlanning.weekdayTemplateIds };
-  weekdays.forEach((weekday) => {
-    weekdayTemplateIds[weekday] = templateId;
-  });
-  profile = {
-    ...baseProfile,
-    taskTemplates: templates,
-    autoPlanning: { ...autoPlanning, weekdayTemplateIds }
-  };
-  await saveState();
-  const embedded = saveTaskTemplateEmbedded;
-  const returnContext = saveTaskTemplateReturnContext;
-  const sourceView = saveTaskTemplateSourceView;
-  if (returnContext && returnContext.purpose === 'tasks') {
-    closeSaveTaskTemplateModal({ returnToEditor: true });
-  } else {
-    closeSaveTaskTemplateModal({ returnToEditor: false });
-    if (embedded && sourceView === 'templates') openReuseTemplateModal({ embedded: true });
-  }
-  const weekdayStatus = weekdays.length ? `，并关联到${formatTemplateWeekdays(weekdays)}的每日计划生成` : '';
-  setStatus(`已保存安排模板“${name}”${weekdayStatus}。`, '', 5000);
+  if (await saveTemplate(name, items)) closeSaveTaskTemplateModal();
 }
 
-function openReuseTemplateModal(options = {}) {
-  const shouldEmbed = options.embedded === true;
-  reuseTemplateMode = options.mode === 'import' ? 'import' : 'manage';
+async function saveTemplate(name, items) {
+  const template = { id: 'task-template-' + DayUi.uid(), name, createdAt: new Date().toISOString(), weekdays: [], items };
+  const nextProfile = { ...normalizedProfile(), taskTemplates: [...taskTemplates(), template] };
+  if (!await commitPlanChanges({ profile: nextProfile })) return false;
+  setStatus('已保存模板「' + name + '」。', '', 4000);
+  return true;
+}
+
+function openTemplateLibrary() {
   selectedTaskTemplateId = '';
-  expandedTaskTemplateId = '';
   editingTaskTemplateId = '';
-  if (reuseTemplateTitle) reuseTemplateTitle.textContent = reuseTemplateMode === 'import' ? '导入模板' : '任务模板';
-  if (reuseTemplateIntro) {
-    reuseTemplateIntro.textContent = reuseTemplateMode === 'import'
-      ? '选择一个模板，导入后可继续修改任务内容、时间和使用日期。'
-      : '直接创建会把模板添加到任务页当前日期；如需调整内容或日期，请在“编排任务”中导入模板。';
-  }
-  createTaskTemplateButton?.classList.toggle('hidden', reuseTemplateMode === 'import');
-  confirmReuseTemplateButton?.classList.remove('hidden');
-  if (confirmReuseTemplateButton) confirmReuseTemplateButton.textContent = reuseTemplateMode === 'import' ? '导入' : '直接创建';
-  if (cancelReuseTemplateButton) cancelReuseTemplateButton.textContent = reuseTemplateMode === 'import' ? '取消' : '返回';
+  mountCreateTaskCard('templates', templateLibrary);
   renderTaskTemplateList();
-  if (shouldEmbed) {
-    mountCreateTaskCard('templates', reuseTemplateCard);
-    reuseTemplateEmbedded = true;
-    reuseTemplateModal.classList.add('hidden');
-  } else {
-    reuseTemplateEmbedded = false;
-    reuseTemplateModal.classList.remove('hidden');
-  }
-}
-
-function closeReuseTemplateModal() {
-  const embedded = reuseTemplateEmbedded;
-  reuseTemplateModal.classList.add('hidden');
-  selectedTaskTemplateId = '';
-  expandedTaskTemplateId = '';
-  editingTaskTemplateId = '';
-  reuseTemplateEmbedded = false;
-  reuseTemplateMode = 'manage';
-  if (embedded) showCreateTaskPlaceholder();
+  (taskTemplateList.querySelector('.task-template-row') || createTaskTemplateButton).focus();
 }
 
 function renderTaskTemplateList() {
   const templates = taskTemplates();
   taskTemplateList.innerHTML = '';
   taskTemplateEmpty.classList.toggle('hidden', templates.length > 0);
+  document.getElementById('libraryEditHint').classList.toggle('hidden', !editingTaskTemplateId);
 
-  templates.forEach((template) => {
+  templates.forEach((template, index) => {
     const item = document.createElement('article');
     item.className = 'task-template-item';
-    item.classList.toggle('is-selected', template.id === selectedTaskTemplateId);
-    item.classList.toggle('is-expanded', template.id === expandedTaskTemplateId);
+    const selected = template.id === selectedTaskTemplateId;
+    const editing = template.id === editingTaskTemplateId;
+    item.classList.toggle('is-selected', selected);
 
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'task-template-row';
-    row.setAttribute('aria-pressed', String(template.id === selectedTaskTemplateId));
+    row.setAttribute('aria-expanded', String(selected));
+    row.title = selected ? '收起模板' : '预览模板';
 
     const selection = document.createElement('span');
     selection.className = 'task-template-selection';
@@ -5825,115 +4948,88 @@ function renderTaskTemplateList() {
     count.textContent = `${template.items.length} 条安排`;
 
     row.append(selection, name, kind, count);
-    row.addEventListener('click', () => selectTaskTemplate(template.id));
-
-    const toggleButton = document.createElement('button');
-    toggleButton.type = 'button';
-    toggleButton.className = 'task-template-toggle-button';
-    toggleButton.textContent = template.id === expandedTaskTemplateId ? '收起' : '展开';
-    toggleButton.setAttribute('aria-expanded', String(template.id === expandedTaskTemplateId));
-    toggleButton.setAttribute('aria-label', `${toggleButton.textContent}模板“${template.name}”`);
-    toggleButton.addEventListener('click', (event) => {
-      event.stopPropagation();
-      if (expandedTaskTemplateId === template.id) {
-        expandedTaskTemplateId = '';
-        if (editingTaskTemplateId === template.id) editingTaskTemplateId = '';
-      } else {
-        expandedTaskTemplateId = template.id;
-      }
+    row.addEventListener('click', () => {
+      selectedTaskTemplateId = selected ? '' : template.id;
+      editingTaskTemplateId = '';
       renderTaskTemplateList();
-    });
-
-    const editButton = document.createElement('button');
-    editButton.type = 'button';
-    editButton.className = 'task-template-edit-button';
-    editButton.classList.toggle('is-editing', template.id === editingTaskTemplateId);
-    editButton.textContent = template.id === editingTaskTemplateId ? '查看' : '修改';
-    editButton.title = template.id === editingTaskTemplateId ? '切换为预览' : `修改模板“${template.name}”`;
-    editButton.setAttribute('aria-label', editButton.title);
-    editButton.setAttribute('aria-pressed', String(template.id === editingTaskTemplateId));
-    editButton.classList.toggle('hidden', reuseTemplateMode === 'import');
-    editButton.addEventListener('click', (event) => {
-      event.stopPropagation();
-      selectedTaskTemplateId = template.id;
-      expandedTaskTemplateId = template.id;
-      editingTaskTemplateId = editingTaskTemplateId === template.id ? '' : template.id;
-      renderTaskTemplateList();
-    });
-
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'task-template-delete-button';
-    deleteButton.textContent = '删除';
-    deleteButton.title = `删除模板“${template.name}”`;
-    deleteButton.setAttribute('aria-label', deleteButton.title);
-    deleteButton.classList.toggle('hidden', reuseTemplateMode === 'import');
-    deleteButton.addEventListener('click', async (event) => {
-      event.stopPropagation();
-      deleteButton.disabled = true;
-      try {
-        await deleteTaskTemplate(template.id);
-      } finally {
-        if (deleteButton.isConnected) deleteButton.disabled = false;
-      }
+      const activeRow = taskTemplateList.children[index];
+      activeRow?.querySelector('.task-template-row')?.focus({ preventScroll: true });
+      activeRow?.scrollIntoView({ block: selected ? 'nearest' : 'start', behavior: 'instant' });
     });
 
     const rowLayout = document.createElement('div');
     rowLayout.className = 'task-template-row-layout';
-    rowLayout.classList.toggle('is-import', reuseTemplateMode === 'import');
-    rowLayout.append(row, toggleButton, editButton, deleteButton);
+    rowLayout.append(row);
+    if (selected) {
+      const editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'task-template-edit-button';
+      editButton.classList.toggle('is-editing', editing);
+      editButton.textContent = editing ? '完成编辑' : '修改模板';
+      editButton.addEventListener('click', () => {
+        editingTaskTemplateId = editing ? '' : template.id;
+        renderTaskTemplateList();
+        taskTemplateList.querySelector('.is-selected .task-template-edit-button')?.focus({ preventScroll: true });
+      });
+      rowLayout.append(editButton);
+    }
+    if (editing) {
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'task-template-delete-button';
+      deleteButton.textContent = '删除模板…';
+      deleteButton.addEventListener('click', async () => {
+        deleteButton.disabled = true;
+        try { await deleteTaskTemplate(template.id); }
+        finally { if (deleteButton.isConnected) deleteButton.disabled = false; }
+      });
+      rowLayout.append(deleteButton);
+    }
     item.appendChild(rowLayout);
 
-    if (template.id === expandedTaskTemplateId) {
+    if (selected) {
       const details = document.createElement('div');
       details.className = 'task-template-details';
-      if (template.id === editingTaskTemplateId) {
+      if (editing) {
         details.classList.add('is-editing');
         details.appendChild(createTaskTemplateEditorHeading());
         template.items.forEach((task, index) => {
           details.appendChild(createTaskTemplateEditor(template.id, task, index));
         });
       } else {
-        template.items.forEach((task) => details.appendChild(createTaskTemplatePreview(task)));
+        template.items.forEach((task) => details.append(createTaskTemplatePreview(task)));
       }
       item.appendChild(details);
     }
     taskTemplateList.appendChild(item);
   });
-
-  confirmReuseTemplateButton.disabled = !templates.some((template) => template.id === selectedTaskTemplateId);
 }
 
 async function deleteTaskTemplate(templateId) {
   const templates = taskTemplates();
   const template = templates.find((item) => item.id === templateId);
   if (!template) return;
-  if (!window.confirm(`确定删除模板“${template.name}”吗？此操作无法撤销。`)) return;
+  if (!await DailyHome.ask('删除模板「' + template.name + '」？',
+    '已安排的任务会保留。删除模板后无法撤销。', '删除模板', true)) return;
 
   const nextTemplates = templates.filter((item) => item.id !== templateId);
   const baseProfile = normalizedProfile();
-  profile = {
+  const nextProfile = {
     ...baseProfile,
     taskTemplates: nextTemplates,
     autoPlanning: normalizeAutoPlanning(baseProfile.autoPlanning, nextTemplates.map((item) => item.id))
   };
+  if (!await commitPlanChanges({ profile: nextProfile })) return;
   if (selectedTaskTemplateId === templateId) selectedTaskTemplateId = '';
-  if (expandedTaskTemplateId === templateId) expandedTaskTemplateId = '';
   if (editingTaskTemplateId === templateId) editingTaskTemplateId = '';
-  await saveState();
   renderTaskTemplateList();
   setStatus(`已删除安排模板“${template.name}”。`, '', 4000);
-}
-
-function selectTaskTemplate(templateId) {
-  selectedTaskTemplateId = templateId;
-  renderTaskTemplateList();
 }
 
 function createTaskTemplateEditorHeading() {
   const heading = document.createElement('div');
   heading.className = 'task-template-editor-heading';
-  ['开始时间', '', '结束时间', '任务内容', '任务分类', ''].forEach((text) => {
+  ['时间段（选填）', '任务内容', '任务分类', ''].forEach((text) => {
     const label = document.createElement('span');
     label.textContent = text;
     heading.appendChild(label);
@@ -5945,50 +5041,13 @@ function createTaskTemplateEditor(templateId, task, itemIndex) {
   const row = document.createElement('div');
   row.className = 'task-template-editor-row';
 
-  let currentStartTime = task.startTime;
-  let currentEndTime = task.endTime;
-  const syncCrossDayDisplay = () => {
-    const crossesMidnight = taskCrossesMidnight({ startTime: currentStartTime, endTime: currentEndTime });
-    endTimeWrap.classList.toggle('is-next-day', crossesMidnight);
-    nextDayHint.classList.toggle('hidden', !crossesMidnight);
-    endTime.setAttribute('aria-label', crossesMidnight
-      ? `结束时间，次日 ${currentEndTime}`
-      : `结束时间，当前 ${currentEndTime}`);
-  };
-  const startTime = createTaskTemplateTimeEditor(
-    task.startTime,
-    '开始时间',
-    async (value) => {
-      const saved = await updateTaskTemplateItem(templateId, itemIndex, { startTime: value });
-      if (saved) {
-        currentStartTime = value;
-        syncCrossDayDisplay();
-      }
-      return saved;
-    }
-  );
-  const separator = document.createElement('span');
-  separator.className = 'task-template-editor-separator';
-  separator.textContent = '—';
-  const endTime = createTaskTemplateTimeEditor(
-    task.endTime,
-    '结束时间',
-    async (value) => {
-      const saved = await updateTaskTemplateItem(templateId, itemIndex, { endTime: value });
-      if (saved) {
-        currentEndTime = value;
-        window.requestAnimationFrame(syncCrossDayDisplay);
-      }
-      return saved;
-    }
-  );
-  const endTimeWrap = document.createElement('span');
-  endTimeWrap.className = 'task-template-end-time';
-  const nextDayHint = document.createElement('span');
-  nextDayHint.className = 'task-template-next-day-hint hidden';
-  nextDayHint.textContent = '次日';
-  endTimeWrap.append(endTime, nextDayHint);
-  syncCrossDayDisplay();
+  const time = document.createElement('button');
+  time.type = 'button';
+  time.className = 'task-template-time-button';
+  time.textContent = templateTimeLabel(task);
+  time.setAttribute('aria-haspopup', 'dialog');
+  time.title = '修改时段或改为未定时间';
+  time.addEventListener('click', () => editTemplateTime(templateId, itemIndex, time));
 
   const title = document.createElement('input');
   title.type = 'text';
@@ -6018,6 +5077,7 @@ function createTaskTemplateEditor(templateId, task, itemIndex) {
       event.preventDefault();
       title.blur();
     } else if (event.key === 'Escape') {
+      event.preventDefault();
       title.value = committedTitle;
       title.blur();
     }
@@ -6046,6 +5106,7 @@ function createTaskTemplateEditor(templateId, task, itemIndex) {
       event.preventDefault();
       category.blur();
     } else if (event.key === 'Escape') {
+      event.preventDefault();
       category.value = committedCategoryId;
       category.blur();
     }
@@ -6059,36 +5120,42 @@ function createTaskTemplateEditor(templateId, task, itemIndex) {
   deleteButton.setAttribute('aria-label', deleteButton.title);
   deleteButton.addEventListener('click', async () => {
     deleteButton.disabled = true;
-    await deleteTaskTemplateItem(templateId, itemIndex);
+    try { await deleteTaskTemplateItem(templateId, itemIndex); }
+    finally { deleteButton.disabled = false; }
   });
 
-  row.append(startTime, separator, endTimeWrap, title, category, deleteButton);
+  row.append(time, title, category, deleteButton);
   return row;
 }
 
-function createTaskTemplateTimeEditor(value, label, onCommit) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'task-template-time-button task-time-button';
-  let committedValue = timeToMinutes(value) === null ? '00:00' : normalizeTime(value);
-  button.textContent = committedValue;
-  button.setAttribute('aria-label', `${label}，当前 ${committedValue}`);
-  button.title = `点击选择${label}`;
-  button.addEventListener('click', () => {
-    openTaskTimePicker(button, '', '', committedValue, label, {
-      onConfirm: async (nextValue) => {
-        if (nextValue === committedValue) return;
-        button.disabled = true;
-        const saved = await onCommit(nextValue);
-        button.disabled = false;
-        if (!saved) return;
-        committedValue = nextValue;
-        button.textContent = nextValue;
-        button.setAttribute('aria-label', `${label}，当前 ${nextValue}`);
+function templateTimeLabel(task) {
+  if (!task.startTime && !task.endTime) return '未定时间';
+  return task.startTime + ' – ' + (taskCrossesMidnight(task) ? '次日 ' : '') + task.endTime;
+}
+
+function editTemplateTime(templateId, index, trigger) {
+  const task = taskTemplates().find((item) => item.id === templateId)?.items[index];
+  if (!task) return;
+  const { panel, input, field, row, button } = DayUi;
+  const { d, main, footer } = panel('templateTimeDialog', '修改模板时段', task.title);
+  const start = input('time', task.startTime);
+  const end = input('time', task.endTime);
+  main.append(row(field('开始时间', start), field('结束时间', end)));
+  footer.append(button('不定时间', () => { start.value = end.value = ''; }),
+    button('取消', () => d.close()),
+    button('保存时段', async () => {
+      const patch = { startTime: start.value, endTime: end.value };
+      if (!start.checkValidity() || !end.checkValidity() || Boolean(start.value) !== Boolean(end.value)) {
+        throw new Error('请填完起止时间，也可以都留空。');
       }
-    });
-  });
-  return button;
+      if (start.value && start.value === end.value && start.value !== '00:00') {
+        throw new Error('请选择不同的起止时间，全天可填 00:00 至 00:00。');
+      }
+      if (!await updateTaskTemplateItem(templateId, index, patch)) return;
+      trigger.textContent = templateTimeLabel(patch);
+      d.close();
+    }, 'day-primary'));
+  start.focus();
 }
 
 async function updateTaskTemplateItem(templateId, itemIndex, patch) {
@@ -6121,6 +5188,9 @@ async function deleteTaskTemplateItem(templateId, itemIndex) {
     return;
   }
 
+  const confirmed = await DailyHome.ask('从模板中移除「' + deletedTask.title + '」？',
+    '这会修改模板「' + template.name + '」，已安排的任务会保留。', '从模板移除', true);
+  if (!confirmed) return;
   const saved = await persistTaskTemplateItems(templateId, nextItems);
   if (!saved) return;
   renderTaskTemplateList();
@@ -6152,19 +5222,93 @@ async function persistTaskTemplateItems(templateId, items) {
   }
 }
 
-function createTaskTemplatePreview(task) {
-  const row = document.createElement('div');
+function checkedTemplateItems(container, items) {
+  return Array.from(container.querySelectorAll('input[data-item-index]:checked'),
+    (box) => items[Number(box.dataset.itemIndex)]).filter(Boolean);
+}
+
+// The importer only reads templates. A selection lives for the duration of this form.
+function createTemplatePicker(container, action, initialDate = '') {
+  const { el, field, choose, input } = DayUi;
+  const templates = taskTemplates();
+  const select = choose(templates.map((item) => [item.id, item.name]), templates[0]?.id);
+  const date = initialDate ? input('date', initialDate) : null;
+  const controls = el('div', 'template-picker-fields');
+  const list = el('div', 'template-checklist');
+  controls.append(field('任务模板', select));
+  if (date) {
+    date.required = true;
+    controls.append(field('安排日期', date));
+  }
+  const empty = el('p', 'task-template-empty', '还没有模板。可以在任务列表下方把常用任务存为模板。');
+  container.replaceChildren(controls, list, empty);
+  controls.hidden = !templates.length;
+  empty.hidden = Boolean(templates.length);
+  action.hidden = !templates.length;
+  let selected = null;
+  const refresh = () => {
+    const template = templates.find((item) => item.id === select.value);
+    if (!template) return;
+    renderTemplateChecklist(list, template.items, true, (items) => {
+      selected = items.length ? { ...template, items } : null;
+      action.disabled = !selected;
+      action.textContent = date ? (selected ? '导入 ' + items.length + ' 项' : '导入任务') : '填入编排表';
+    });
+    list.scrollTop = 0;
+  };
+  select.addEventListener('change', refresh);
+  refresh();
+  return { selection: () => selected, date };
+}
+
+function renderTemplateChecklist(container, items, defaultChecked, onChange) {
+  const bar = document.createElement('div');
+  bar.className = 'template-check-head';
+  const label = document.createElement('label');
+  const all = document.createElement('input');
+  all.type = 'checkbox';
+  label.append(all, '全选');
+  label.hidden = items.length < 2;
+  const summary = document.createElement('span');
+  summary.setAttribute('aria-live', 'polite');
+  bar.append(label, summary);
+  container.replaceChildren(bar);
+  const boxes = items.map((task, index) => {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = defaultChecked;
+    box.dataset.itemIndex = index;
+    container.append(createTaskTemplatePreview(task, box));
+    return box;
+  });
+  function sync() {
+    const picked = checkedTemplateItems(container, items);
+    all.checked = picked.length === items.length;
+    all.indeterminate = picked.length > 0 && !all.checked;
+    summary.textContent = '已选 ' + picked.length + ' / ' + items.length + ' 项';
+    onChange(picked);
+  }
+  container.onchange = (event) => {
+    if (event.target === all) boxes.forEach((box) => { box.checked = all.checked; });
+    sync();
+  };
+  sync();
+}
+
+function createTaskTemplatePreview(task, box) {
+  const row = document.createElement(box ? 'label' : 'div');
   row.className = 'task-template-preview';
 
   const time = document.createElement('span');
   time.className = 'task-template-time';
   const crossesMidnight = taskCrossesMidnight(task);
-  time.textContent = `${task.startTime} - ${crossesMidnight ? '次日 ' : ''}${task.endTime}`;
+  time.textContent = templateTimeLabel(task);
   if (crossesMidnight) time.classList.add('is-next-day');
 
   const title = document.createElement('span');
   title.className = 'task-template-title';
   title.textContent = task.title;
+  title.title = [task.title, task.planDetails].filter(Boolean).join(' · ');
 
   const type = document.createElement('span');
   const category = taskCategoryForTask(task);
@@ -6172,20 +5316,12 @@ function createTaskTemplatePreview(task) {
   type.textContent = category ? category.name : '未分配';
   if (category) type.dataset.taskCategoryId = category.id;
   styleTaskCategoryControl(type, category);
+  if (box) row.append(box);
   row.append(time, title, type);
   return row;
 }
 
-async function confirmTaskTemplateSelection() {
-  if (reuseTemplateMode === 'import') {
-    importSelectedTemplateIntoDailyPlan();
-    return;
-  }
-
-  const template = taskTemplates().find((item) => item.id === selectedTaskTemplateId);
-  if (!template) return;
-
-  const targetDate = ensureSelectedDate();
+async function addTemplateTasks(template, targetDate) {
   const baseOrder = nextOrderForDate(targetDate);
   const timestamp = Date.now();
   const candidateTasks = template.items.map((task, index) => ({
@@ -6193,6 +5329,7 @@ async function confirmTaskTemplateSelection() {
     title: task.title,
     startTime: task.startTime,
     endTime: task.endTime,
+    timeUnspecified: !task.startTime,
     date: targetDate,
     weekday: weekdayFromDate(targetDate),
     location: '',
@@ -6212,95 +5349,46 @@ async function confirmTaskTemplateSelection() {
   }));
   const analysis = analyzeTaskBatch(candidateTasks);
 
-  if (analysis.addedTasks.length === 0) {
-    const response = await window.whbr.showMessageBox({
-      type: 'info',
-      title: '没有需要新增的任务',
-      message: `${targetDate} 已有 ${analysis.existingTaskCount} 条任务；模板中的 ${analysis.duplicateTasks.length} 条任务均已存在。`,
-      detail: '不会重复添加任务。如需调整模板内容或日期，可以转到编排页面。',
-      buttons: ['转到编排', '取消'],
-      defaultId: 1,
-      cancelId: 1
-    });
-    if (response && response.response === 0) transferTemplateToDailyPlan(template);
-    return;
+  if (!analysis.addedTasks.length) {
+    throw new Error('所选任务已在这一天的安排中。');
+  }
+  if (analysis.conflictingAddedTasks.length) {
+    const hint = '将新增 ' + analysis.addedTasks.length + ' 项，其中 ' + analysis.conflictingAddedTasks.length
+      + ' 项时间重叠。已有安排会保留，重复的任务会跳过。';
+    if (!await DailyHome.ask('仍要添加到 ' + targetDate + '？', hint, '确认添加')) return;
   }
 
-  if (analysis.existingTaskCount > 0 || analysis.duplicateTasks.length > 0 || analysis.conflictingAddedTasks.length > 0) {
-    const response = await window.whbr.showMessageBox({
-      type: 'question',
-      title: '确认批量添加任务',
-      message: `${targetDate} 已有 ${analysis.existingTaskCount} 条任务。模板共 ${analysis.totalCount} 条，其中 ${analysis.duplicateTasks.length} 条重复，实际新增 ${analysis.addedTasks.length} 条。`,
-      detail: `${taskBatchConflictDetail(analysis)} 也可以先转到编排页面批量调整内容、详情、时间和日期。`,
-      buttons: ['确认新增', '转到编排', '取消'],
-      defaultId: 2,
-      cancelId: 2
-    });
-    if (!response || response.response === 2) return;
-    if (response.response === 1) {
-      transferTemplateToDailyPlan(template);
-      return;
-    }
-  }
-
-  confirmReuseTemplateButton.disabled = true;
-  try {
-    tasks = [...tasks, ...analysis.addedTasks];
-    activePlanningDates.add(targetDate);
-    await saveState();
-    const embedded = reuseTemplateEmbedded;
-    closeReuseTemplateModal();
-    if (embedded) closeTemplateMenuModal();
-    renderTasks({ scrollToCurrent: targetDate === formatLocalDate(currentEffectiveNow) });
-    const conflictText = analysis.conflictingAddedTasks.length > 0
-      ? `，其中 ${analysis.conflictingAddedTasks.length} 条存在时间冲突`
-      : '';
-    setStatus(`已使用模板“${template.name}”为 ${targetDate} 新增 ${analysis.addedTasks.length} 条任务，跳过 ${analysis.duplicateTasks.length} 条重复任务${conflictText}。`, '', 6000);
-  } catch (error) {
-    confirmReuseTemplateButton.disabled = false;
-    setStatus(`使用模板创建任务失败：${error.message || String(error)}`, 'error', 5000);
-  }
+  await DayUi.commit({ tasks: tasks.concat(analysis.addedTasks) });
+  activePlanningDates.add(targetDate);
+  setDateInputValue(taskDateFilter, targetDate);
+  renderTasks({ scrollToCurrent: targetDate === formatLocalDate(currentEffectiveNow) });
+  const conflictText = analysis.conflictingAddedTasks.length > 0
+    ? `，其中 ${analysis.conflictingAddedTasks.length} 条存在时间冲突`
+    : '';
+  const skipped = analysis.duplicateTasks.length ? `，跳过 ${analysis.duplicateTasks.length} 条重复任务` : '';
+  setStatus(`已用「${template.name}」为 ${targetDate} 新增 ${analysis.addedTasks.length} 条安排${skipped}${conflictText}。`, '', 5000);
+  return true;
 }
 
-function importSelectedTemplateIntoDailyPlan() {
-  const template = taskTemplates().find((item) => item.id === selectedTaskTemplateId);
-  if (!template) {
-    return;
-  }
-  if (reuseTemplateMode !== 'import') {
-    return;
-  }
-
-  fillDailyPlanFromTemplate(template);
-  closeReuseTemplateModal();
-  requestAnimationFrame(() => focusDailyPlanGridCell(0, 0));
-}
-
-function transferTemplateToDailyPlan(template) {
-  const embedded = reuseTemplateEmbedded;
-  closeReuseTemplateModal();
-  openDailyPlanTableModal({ purpose: 'tasks', embedded, view: 'compose' });
-  fillDailyPlanFromTemplate(template);
-  requestAnimationFrame(() => focusDailyPlanGridCell(0, 0));
+function openBatchTemplatePicker() {
+  const { d, main, footer } = DayUi.panel('batchTemplatePicker', '导入模板');
+  const apply = DayUi.button('填入编排表', () => {
+    const template = picker.selection();
+    if (!template) return;
+    fillDailyPlanFromTemplate(template);
+    d.close();
+  }, 'day-primary');
+  const picker = createTemplatePicker(main, apply);
+  footer.append(DayUi.button('取消', () => d.close()), apply);
 }
 
 function fillDailyPlanFromTemplate(template) {
-  if (!template) return;
-
-  if (template.weekdays.length) {
-    dailyPlanRangeMode = 'weekday';
-    setSelectedDailyPlanWeekdays(template.weekdays);
-    syncDailyPlanDateMode();
-  }
-
-  Array.from(dailyPlanTableBody.querySelectorAll('tr')).forEach((row) => {
-    const title = clean(row.querySelector('.daily-plan-title-input')?.value);
-    const details = clean(row.querySelector('.daily-plan-details-input')?.value);
-    if (!title && !details) row.remove();
-  });
+  removeUnusedPlanRows();
 
   template.items.forEach((task) => {
-    addDailyPlanRow(`${task.startTime}-${task.endTime}`, {
+    addDailyPlanRow('', {
+      startTime: task.startTime,
+      endTime: task.endTime,
       title: task.title,
       planDetails: task.planDetails || '',
       typeId: task.typeId,
@@ -6309,14 +5397,19 @@ function fillDailyPlanFromTemplate(template) {
   });
 
   clearDailyPlanValidationMessage();
-  const weekdayText = template.weekdays.length ? `，并选择了${formatTemplateWeekdays(template.weekdays)}` : '';
-  setDailyPlanImportNotice(`已导入模板“${template.name}”的 ${template.items.length} 条任务${weekdayText}，可继续修改内容、时间和日期。`);
+  setDailyPlanImportNotice('已填入「' + template.name + '」的 ' + template.items.length + ' 项，核对后再保存。');
+}
+
+function newTaskCategory(date) {
+  const categories = taskCategories().filter((item) => item.active);
+  return taskCategoryById(dailyMoods()[date], categories)
+    || taskCategoryById('category-life', categories) || defaultTaskCategory();
 }
 
 function createBlankTask(date) {
-  const category = defaultTaskCategory();
+  const category = newTaskCategory(date);
   return {
-    id: `manual-${Date.now()}`,
+    id: 'manual-' + DayUi.uid(),
     title: '',
     startTime: '',
     endTime: '',
@@ -6345,75 +5438,31 @@ function removeGeneratedScheduleTasks(taskItems) {
   });
 }
 
-function createAddTaskRow() {
-  const row = document.createElement('button');
-  row.className = 'add-task-row';
-  row.type = 'button';
-  row.textContent = '+';
-  row.setAttribute('aria-label', '新增一条安排');
-  row.addEventListener('click', addTaskForSelectedDate);
-  return row;
-}
-
-function createTaskListActions(ownedTaskCount) {
-  const actions = document.createElement('div');
-  actions.className = 'task-list-actions';
-
-  const addButton = createAddTaskRow();
-  const saveTemplateButton = document.createElement('button');
-  saveTemplateButton.type = 'button';
-  saveTemplateButton.className = 'save-day-template-button';
-  saveTemplateButton.textContent = '保存为模板';
-  saveTemplateButton.disabled = ownedTaskCount <= 0;
-  saveTemplateButton.title = ownedTaskCount > 0
-    ? '将当天完整安排保存为模板'
-    : '当天没有可保存的任务';
-  saveTemplateButton.addEventListener('click', () => {
-    openSaveTaskTemplateModal();
-  });
-
-  const clearButton = document.createElement('button');
-  clearButton.type = 'button';
-  clearButton.className = 'clear-day-tasks-button';
-  clearButton.textContent = '清空当日任务';
-  clearButton.disabled = ownedTaskCount <= 0;
-  clearButton.title = ownedTaskCount > 0 ? '清空当前所选日期的全部任务' : '当前日期没有可清空的任务';
-  clearButton.addEventListener('click', () => void clearTasksForSelectedDate());
-
-  actions.append(addButton, saveTemplateButton, clearButton);
-  return actions;
-}
-
 async function clearTasksForSelectedDate() {
   const date = ensureSelectedDate();
-  const dateTasks = tasks.filter((task) => normalizeDate(task.date) === date);
+  const dateTasks = tasks.filter((task) => isRenderableTask(task) && normalizeDate(task.date) === date);
   if (dateTasks.length === 0) {
     setStatus(`${date} 没有可清空的任务。`, '', 3500);
     return;
   }
 
-  const response = await window.whbr.showMessageBox({
-    type: 'warning',
-    title: '清空当日任务',
-    message: `确认清空 ${date} 的 ${dateTasks.length} 条任务吗？`,
-    detail: '从昨日承接显示的任务不会被删除。确认后可使用 Ctrl+Z 恢复本次清空的任务。',
-    buttons: ['清空任务', '取消'],
-    defaultId: 1,
-    cancelId: 1
-  });
-  if (!response || response.response !== 0) return;
-
   const ownedTaskIds = new Set(dateTasks.map((task) => clean(task.id)).filter(Boolean));
   const deletedTasks = tasks.filter((task) => (
     normalizeDate(task.date) === date || ownedTaskIds.has(clean(task.splitParentId))
   ));
-  const deletedTaskIds = new Set(deletedTasks.map((task) => task.id));
-  tasks = tasks.filter((task) => !deletedTaskIds.has(task.id));
-  recordTaskDeletion(deletedTasks);
-  activePlanningDates.add(date);
-
+  const extra = deletedTasks.length - dateTasks.length;
+  const confirmed = await DailyHome.ask('清空 ' + date + ' 的 ' + dateTasks.length + ' 项任务？',
+    (extra ? '另有 ' + extra + ' 个关联分段会一起移除。' : '') + '生活记录和从昨天延续的安排会保留。清空后可以撤销。',
+    '确认清空任务', true);
+  if (!confirmed) return;
+  if (deletedTasks.some((task) => !tasks.includes(task))) {
+    setStatus('任务已有变化，请重新核对后再清空。', '', 4000);
+    return;
+  }
+  const deleted = new Set(deletedTasks);
+  const nextTasks = tasks.filter((task) => !deleted.has(task));
   const autoPlanning = configuredAutoPlanning();
-  profile = {
+  const nextProfile = {
     ...normalizedProfile(),
     autoPlanning: {
       ...autoPlanning,
@@ -6427,29 +5476,13 @@ async function clearTasksForSelectedDate() {
     }
   };
 
-  await saveState();
+  try {
+    await DayUi.commit({ tasks: nextTasks, profile: nextProfile });
+  } catch { return; }
+  recordTaskDeletion(deletedTasks);
+  activePlanningDates.add(date);
   renderTasks();
-  setStatus(`已清空 ${date} 的 ${dateTasks.length} 条任务。按 Ctrl+Z 可恢复。`, '', 6000);
-}
-
-function createInlineInput(type, value, label) {
-  const input = document.createElement('input');
-  input.className = 'inline-field';
-  input.type = type;
-  input.value = clean(value);
-  input.setAttribute('aria-label', label);
-  return input;
-}
-
-function createTaskTimeButton(task, field, label) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'inline-field time-input task-time-button';
-  button.textContent = displayTaskTime(task, field);
-  button.setAttribute('aria-label', `${label}，当前 ${button.textContent}`);
-  button.title = `点击选择${label}`;
-  button.addEventListener('click', () => openTaskTimePicker(button, task.id, field, task[field], label));
-  return button;
+  showDeletionUndo('已清空 ' + date + ' 的 ' + dateTasks.length + ' 项任务');
 }
 
 function displayTaskTime(task, field) {
@@ -6545,13 +5578,9 @@ async function confirmTaskTimePicker() {
   normalizeTaskTimePickerUnit(taskTimePickerHour, 23);
   normalizeTaskTimePickerUnit(taskTimePickerMinute, 59);
   const value = `${taskTimePickerHour.value}:${taskTimePickerMinute.value}`;
-  const { taskId, field, onConfirm } = activeTaskTimePicker;
+  const { onConfirm } = activeTaskTimePicker;
   closeTaskTimePicker();
-  if (onConfirm) {
-    await onConfirm(value);
-    return;
-  }
-  await updateTaskField(taskId, field, value, { render: false, splitCrossDay: true });
+  if (onConfirm) await onConfirm(value);
 }
 
 function closeTaskTimePicker() {
@@ -6612,7 +5641,7 @@ function styleTaskCategoryControl(control, category) {
   control.style.setProperty('--task-category-color', color);
   control.style.setProperty('--task-category-tint', tint);
   control.style.borderColor = color;
-  control.style.backgroundColor = control.classList.contains('task-card-type-select') ? color : tint;
+  control.style.backgroundColor = tint;
   if (control.classList.contains('task-card-type-select')) {
     control.title = category ? category.name : '任务分类';
     control.setAttribute('aria-label', `任务分类：${category ? category.name : '未分类'}`);
@@ -6633,61 +5662,6 @@ function categoryOptionTextColor(color) {
   return luminance > 160 ? '#24303a' : '#ffffff';
 }
 
-function createTaskStatusSelect(task) {
-  const status = effectiveTaskStatus(task);
-  const select = document.createElement('select');
-  select.className = `task-status-select status-${statusClass(status)}`;
-  select.setAttribute('aria-label', '完成情况');
-  populateTaskStatusSelect(select, status);
-  return select;
-}
-
-function populateTaskStatusSelect(select, status) {
-  select.innerHTML = '';
-  [
-    ['已完成', '✓', '完成'],
-    ['部分完成', '◐', '部分完成'],
-    ['未完成', '×', '未完成']
-  ].forEach(([optionValue, symbol, label]) => {
-    const option = document.createElement('option');
-    option.value = optionValue;
-    option.textContent = `${symbol}  ${label}`;
-    select.appendChild(option);
-  });
-  if (status === '未评价') {
-    const placeholder = document.createElement('option');
-    placeholder.value = '未评价';
-    placeholder.textContent = '?';
-    placeholder.hidden = true;
-    placeholder.disabled = true;
-    select.insertBefore(placeholder, select.firstChild);
-  }
-  select.value = status === '推定完成' ? '已完成' : status;
-  select.dataset.effectiveStatus = status;
-  select.className = `task-status-select status-${statusClass(status)}`;
-  updateTaskStatusIcon(select);
-}
-
-function updateTaskStatusIcon(select) {
-  const icon = select.closest('.task-status-control')?.querySelector('.task-status-icon');
-  if (!icon) return;
-  icon.parentElement.className = `task-status-control status-${statusClass(select.value)}`;
-  const label = {
-    '已完成': '完成',
-    '推定完成': '完成（自动）',
-    '部分完成': '部分完成',
-    '未完成': '未完成'
-  }[select.value] || '完成情况';
-  select.title = label;
-  select.setAttribute('aria-label', `完成情况：${label}`);
-  icon.textContent = {
-    '已完成': '✓',
-    '推定完成': '✓',
-    '部分完成': '◐',
-    '未完成': '×'
-  }[select.value] || '?';
-}
-
 function normalizeTaskStatus(value) {
   const status = clean(value);
   return ['已完成', '部分完成', '未完成'].includes(status) ? status : '未评价';
@@ -6704,87 +5678,10 @@ function blurOnEnter(event) {
   }
 }
 
-async function updateTaskField(taskId, field, value, options = {}) {
-  const task = tasks.find((item) => item.id === taskId);
-  if (!task) return;
-
-  task[field] = clean(value);
-  if (field === 'typeId') {
-    const category = taskCategoryById(value);
-    task.typeId = category ? category.id : defaultTaskCategory()?.id || '';
-    task.type = category ? category.name : defaultTaskCategory()?.name || '';
-  }
-  if (['title', 'startTime', 'endTime', 'planDetails'].includes(field)) {
-    task.isDraft = !clean(task.title) || !clean(task.startTime) || !clean(task.endTime);
-  }
-  // 时间编辑只更新当前任务。此前会在编辑任意任务后重写全部旧式跨日任务，
-  // 从而可能把昨日承接的任务错误归属到当天。
-  const normalizedTasks = { changed: false };
-
-  if (field === 'startTime' || field === 'endTime') {
-    publishFloatingTask(currentEffectiveNow);
-  }
-
-  await saveState();
-  if (options.render === false) {
-    if (normalizedTasks.changed) {
-      renderTasksPreservingScroll();
-      return;
-    }
-    refreshTasksAfterInlineEdit(taskId);
-    return;
-  }
-  renderTasks();
-}
-
-function refreshTasksAfterInlineEdit(taskId) {
-  const selectedDate = clean(taskDateFilter.value);
-  const ownedTasks = selectedDate
-    ? tasks.filter((task) => isRenderableTask(task) && normalizeDate(task.date) === selectedDate)
-    : tasks.filter(isRenderableTask);
-  const visibleTasks = selectedDate
-    ? [...ownedTasks, ...carryoverTasksForDate(selectedDate)]
-    : ownedTasks;
-  const conflictingTaskIds = findConflictingTaskIds(sortTasksForDisplay(visibleTasks));
-  renderTaskDurationSummary(ownedTasks);
-
-  taskList.querySelectorAll('.task-card').forEach((card) => {
-    const task = tasks.find((item) => item.id === card.dataset.taskId);
-    if (!task) return;
-    // 局部刷新时仍须保留这张卡在当前日期中的展示语境。否则昨日承接的
-    // 跨日任务会被误按其起始日显示为“次日”，看起来像被新任务改了归属。
-    const taskForView = card.dataset.viewCarryover === 'true'
-      ? { ...task, _viewCarryover: true }
-      : task;
-
-    const hasTimeConflict = conflictingTaskIds.has(task.id);
-    syncTaskCardTimeInputs(card, taskForView);
-    card.classList.toggle('task-time-conflict', hasTimeConflict);
-    card.title = hasTimeConflict ? '这个时间段与其他任务的实际时间重叠，请修改开始或结束时间。' : '';
-    const timeEditor = card.querySelector('.task-time-editor');
-    if (timeEditor) timeEditor.classList.toggle('task-time-conflict-text', hasTimeConflict);
-    card.querySelectorAll('.time-input').forEach((input) => {
-      input.classList.toggle('time-conflict', hasTimeConflict);
-    });
-  });
-
-  updateTaskTemporalView({ scrollToCurrent: false });
-  if (taskId && selectedDate) activePlanningDates.add(selectedDate);
-}
-
 function renderTasksPreservingScroll() {
   const scrollTop = taskList ? taskList.scrollTop : 0;
   renderTasks({ scrollToCurrent: false, forceScroll: false });
   if (taskList) taskList.scrollTop = scrollTop;
-}
-
-function syncTaskCardTimeInputs(card, task) {
-  const inputs = Array.from(card.querySelectorAll('.time-input'));
-  const fields = ['startTime', 'endTime'];
-  inputs.forEach((input, index) => {
-    input.textContent = displayTaskTime(task, fields[index]);
-    input.setAttribute('aria-label', `${index === 0 ? '开始时间' : '结束时间'}，当前 ${input.textContent}`);
-  });
 }
 
 function normalizeTaskDayBoundaries() {
@@ -6882,23 +5779,69 @@ async function deleteTask(taskId) {
   const deletedTasks = tasks.filter((task) => task.id === taskId || clean(task.splitParentId) === taskId);
   if (deletedTasks.length === 0) return;
 
-  tasks = tasks.filter((task) => task.id !== taskId && clean(task.splitParentId) !== taskId);
+  try {
+    await DayUi.commit({ tasks: tasks.filter((task) => task.id !== taskId && clean(task.splitParentId) !== taskId) });
+  } catch { return false; }
   recordTaskDeletion(deletedTasks);
-  await saveState();
   renderTasks();
-  setStatus('任务已删除。按 Ctrl+Z 可恢复。', '', 5000);
+  showDeletionUndo('任务已删除');
+  return true;
 }
 
-function recordTaskDeletion(deletedTasks) {
-  taskUndoStack.push({
-    tasks: deletedTasks.map((task) => ({ ...task })),
-    taskIds: deletedTasks.map((task) => task.id)
-  });
+function showDeletionUndo(message) {
+  publishFloatingTask();
+  const entry = taskUndoStack.at(-1);
+  setStatus(message, '', 7500);
+  const undo = DayUi.button('撤销删除 Ctrl+Z', async () => {
+    if (taskUndoStack.at(-1) === entry) await undoTaskDeletion();
+  }, 'status-history');
+  statusBox.querySelector('.status-box-message')?.append(' ', undo);
+}
+
+function recordTaskHistory(entry) {
+  taskUndoStack.push(entry);
   if (taskUndoStack.length > TASK_HISTORY_LIMIT) taskUndoStack.shift();
   taskRedoStack.length = 0;
 }
 
+function recordTaskDeletion(deletedTasks) {
+  recordTaskHistory({
+    tasks: deletedTasks.map((task) => ({ ...task })),
+    taskIds: deletedTasks.map((task) => task.id)
+  });
+}
+
+async function applyScheduleChange(shifts, mode) {
+  const undo = mode === 'undo';
+  const updated = RizhiTaskPlanning.applyMove(tasks, shifts, undo);
+  const target = undo ? shifts[0].before : shifts[0].after;
+  const previous = tasks;
+  tasks = updated;
+  try {
+    await saveState();
+  } catch (error) {
+    if (tasks === updated) tasks = previous;
+    throw error;
+  }
+  if (mode === 'move') recordTaskHistory({ shifts });
+  if (taskReviewTaskIds.length) exitTaskStatusReview();
+  setDateInputValue(taskDateFilter, target.date);
+  renderTasks();
+  publishFloatingTask(currentEffectiveNow || new Date());
+  const targetCard = Array.from(taskList.children).find((card) => card.dataset.taskId === shifts[0].id);
+  targetCard?.scrollIntoView({ block: 'nearest' });
+  const verb = undo ? '已撤销改期' : mode === 'redo' ? '已重做改期' : '已改期';
+  setStatus(`${verb} · ${shifts.length} 项 · ${target.date} ${target.startTime} 起`, '', 6500);
+  const reverse = document.createElement('button');
+  reverse.type = 'button';
+  reverse.className = 'status-history';
+  reverse.textContent = undo ? '重做 Ctrl+Y' : '撤销 Ctrl+Z';
+  reverse.addEventListener('click', () => void changeTaskHistory(undo));
+  statusBox.querySelector('.status-box-message')?.append(' ', reverse);
+}
+
 function handleTaskHistoryShortcut(event) {
+  if (event.defaultPrevented || !pages.tasks.classList.contains('active') || document.querySelector('dialog[open], .modal:not(.hidden)')) return;
   if ((!event.ctrlKey && !event.metaKey) || event.altKey || isTextEditingElement(event.target)) return;
 
   const key = event.key.toLowerCase();
@@ -6933,36 +5876,35 @@ function isTextEditingElement(element) {
     || Boolean(element && element.isContentEditable);
 }
 
-async function undoTaskDeletion() {
-  if (taskHistoryOperationInProgress || taskUndoStack.length === 0) return;
+async function undoTaskDeletion() { return changeTaskHistory(false); }
+async function redoTaskDeletion() { return changeTaskHistory(true); }
+
+async function changeTaskHistory(redo) {
+  if (!pages.tasks.classList.contains('active') || document.querySelector('dialog[open], .modal:not(.hidden)')) return;
+  const from = redo ? taskRedoStack : taskUndoStack;
+  const to = redo ? taskUndoStack : taskRedoStack;
+  if (taskHistoryOperationInProgress || !from.length) return;
   taskHistoryOperationInProgress = true;
-
+  const entry = from.at(-1);
   try {
-    const deletion = taskUndoStack.pop();
-    const existingTaskIds = new Set(tasks.map((task) => task.id));
-    const restoredTasks = deletion.tasks.filter((task) => !existingTaskIds.has(task.id));
-    tasks = [...tasks, ...restoredTasks];
-    taskRedoStack.push(deletion);
-    await saveState();
-    renderTasks();
-    setStatus(`已恢复 ${restoredTasks.length} 条任务。`, '', 5000);
-  } finally {
-    taskHistoryOperationInProgress = false;
-  }
-}
-
-async function redoTaskDeletion() {
-  if (taskHistoryOperationInProgress || taskRedoStack.length === 0) return;
-  taskHistoryOperationInProgress = true;
-
-  try {
-    const deletion = taskRedoStack.pop();
-    const taskIds = new Set(deletion.taskIds);
-    tasks = tasks.filter((task) => !taskIds.has(task.id));
-    taskUndoStack.push(deletion);
-    await saveState();
-    renderTasks();
-    setStatus('已重新删除任务。', '', 5000);
+    if (entry.shifts) {
+      await applyScheduleChange(entry.shifts, redo ? 'redo' : 'undo');
+    } else {
+      const ids = new Set(entry.taskIds);
+      const existing = new Set(tasks.map((task) => task.id));
+      const restored = entry.tasks.filter((task) => !existing.has(task.id));
+      if (redo && tasks.some((task) => ids.has(task.id) && !entry.tasks.includes(task))) {
+        throw new Error('恢复的任务已经编辑过，请在编辑页确认后再删除。');
+      }
+      const updated = redo ? tasks.filter((task) => !ids.has(task.id)) : [...tasks, ...restored];
+      await DayUi.commit({ tasks: updated });
+      renderTasks();
+      publishFloatingTask();
+      setStatus(redo ? '已重新删除任务。' : `已恢复 ${restored.length} 条任务。`, '', 5000);
+    }
+    to.push(from.pop());
+  } catch (error) {
+    setStatus(error.message, 'error', 5000);
   } finally {
     taskHistoryOperationInProgress = false;
   }
@@ -7002,13 +5944,11 @@ async function handleTaskDrop(event) {
 
   visibleIds.splice(fromIndex, 1);
   visibleIds.splice(toIndex, 0, draggedTaskId);
-  visibleIds.forEach((id, index) => {
-    const task = tasks.find((item) => item.id === id);
-    if (task) task.order = (index + 1) * 10;
-  });
-
-  await saveState();
+  const order = new Map(visibleIds.map((id, index) => [id, (index + 1) * 10]));
   draggedTaskId = '';
+  try {
+    await DayUi.commit({ tasks: tasks.map((task) => order.has(task.id) ? { ...task, order: order.get(task.id) } : task) });
+  } catch { return; }
   renderTasksPreservingScroll();
 }
 
@@ -7028,35 +5968,20 @@ function updateTaskTemporalView(options = {}) {
   const now = currentEffectiveNow;
   const today = formatLocalDate(now);
   const isToday = selectedDate === today;
-  const isPastDate = selectedDate && selectedDate < today;
-  const isFutureDate = selectedDate && selectedDate > today;
+  const byId = new Map(tasks.map((task) => [task.id, task]));
   let currentTaskId = '';
 
   taskList.querySelectorAll('.task-card').forEach((card) => {
-    const task = tasks.find((item) => item.id === card.dataset.taskId);
-    card.classList.remove('task-past', 'task-current', 'task-future');
+    const task = byId.get(card.dataset.taskId);
     if (!task) return;
-
-    if (isPastDate) {
-      card.classList.add('task-past');
-      return;
-    }
-
-    if (isFutureDate) {
-      card.classList.add('task-future');
-      return;
-    }
-
-    if (!isToday) return;
-
     const stage = classifyTaskStage(task, now);
-    if (!stage) return;
-    card.classList.add(`task-${stage}`);
-    const statusSelect = card.querySelector('.task-status-select');
-    const status = effectiveTaskStatus(task, now);
-    if (statusSelect && statusSelect.dataset.effectiveStatus !== status) {
-      populateTaskStatusSelect(statusSelect, status);
-    }
+    for (const value of ['past', 'current', 'future']) card.classList.toggle('task-' + value, value === stage);
+    const badge = card.querySelector('.task-stage');
+    if (badge) badge.textContent = card.classList.contains('task-time-conflict') ? '时间冲突'
+      : stage === 'current' ? '进行中' : !stage ? '待定时间'
+        : card.dataset.viewCarryover === 'true' ? '承接昨日'
+          : stage === 'past' ? '已结束' : isToday ? '待开始' : weekdayFromDate(task.date);
+    DailyHome.updateStatus(card, task, effectiveTaskStatus(task, now));
     if (stage === 'current' && !currentTaskId) currentTaskId = task.id;
   });
 
@@ -7164,16 +6089,16 @@ function dateRangeForProfileStats(rangeType, baseDate) {
 function findConflictingTaskIds(taskItems) {
   const conflicted = new Set();
   const ranges = taskItems.map((task) => ({ task, interval: taskInterval(task) }))
-    .filter((item) => item.interval);
-
-  for (let firstIndex = 0; firstIndex < ranges.length; firstIndex += 1) {
-    for (let secondIndex = firstIndex + 1; secondIndex < ranges.length; secondIndex += 1) {
-      const first = ranges[firstIndex];
-      const second = ranges[secondIndex];
-      if (first.interval.start >= second.interval.end || second.interval.start >= first.interval.end) continue;
-      if (first.task.id) conflicted.add(first.task.id);
-      if (second.task.id) conflicted.add(second.task.id);
+    .filter((item) => item.interval).sort((a, b) => a.interval.start - b.interval.start);
+  // Every overlapping interval either overlaps the longest-running predecessor
+  // or was itself already marked when it became the longest-running one.
+  let furthest;
+  for (const item of ranges) {
+    if (furthest && item.interval.start < furthest.interval.end) {
+      if (item.task.id) conflicted.add(item.task.id);
+      if (furthest.task.id) conflicted.add(furthest.task.id);
     }
+    if (!furthest || item.interval.end > furthest.interval.end) furthest = item;
   }
 
   return conflicted;
@@ -7235,9 +6160,10 @@ function mergeJournals(currentJournals, importedJournals) {
     const media = Array.isArray(journal.media)
       ? normalizeJournalMedia(journal.media)
       : normalizeJournalMedia(journalMap.get(key) && journalMap.get(key).media);
-    if (!key || (!journal.content && tagIds.length === 0 && media.length === 0)) return;
+    if (!key || (!journal.content && !RizhiDayTools.moments(journal).length && tagIds.length === 0 && media.length === 0)) return;
 
     journalMap.set(key, {
+      ...journal,
       id: journal.id || `journal-${Date.now()}`,
       date: journalPrimaryDate(journal),
       dateRangeStart: normalizeDate(journal.dateRangeStart),
@@ -7247,7 +6173,7 @@ function mergeJournals(currentJournals, importedJournals) {
       tagIds,
       media,
       source: clean(journal.source) || 'manual',
-      updatedAt: new Date().toISOString()
+      updatedAt: journal.updatedAt || (currentJournals.length ? new Date().toISOString() : undefined)
     });
   });
 
@@ -7262,7 +6188,7 @@ function normalizeJournalMedia(media) {
   if (!Array.isArray(media)) return [];
   return media.map((item) => {
     if (!item || typeof item !== 'object') return null;
-    const kind = ['image', 'video', 'live'].includes(item.kind) ? item.kind : 'image';
+    const kind = ['image', 'video', 'live', 'audio'].includes(item.kind) ? item.kind : 'image';
     const sourcePath = clean(item.sourcePath);
     const previewPath = clean(item.previewPath) || sourcePath;
     if (!sourcePath && !previewPath) return null;
@@ -7287,6 +6213,7 @@ function normalizeJournalMedia(media) {
 function journalHasCustomContent(journal) {
   return Boolean(
     clean(journal && journal.content)
+    || RizhiDayTools.moments(journal).length
     || journalTagIds(journal).length
     || normalizeJournalMedia(journal && journal.media).length
   );
@@ -7297,13 +6224,39 @@ function removeEmptyJournalEntries(items) {
 }
 
 async function saveSelectedJournal() {
-  if (journalDateChangePending) return false;
+  if (journalDateChangePending || journalSaving) return false;
+  if (!hasUnsavedJournalChanges()) return true;
   const date = committedDateInputValue(journalDate) || normalizeDate(journalDate.value);
 
   return saveJournalForDate(date);
 }
 
+function journalRemovalAction(existing) {
+  if (!existing || clean(journalContent.value)) return '';
+  if (clean(existing.content)) return '清空正文';
+  if (journalTagIds(existing).length && !selectedJournalTagIds(journalTag).length
+    && !existing.media?.length && !RizhiDayTools.moments(existing).length) return '移除记录';
+  return '';
+}
+
 async function saveJournalForDate(date) {
+  if (journalSaving) return false;
+  journalSaving = true;
+  saveJournalButton.disabled = true;
+  try {
+    const action = journalRemovalAction(findJournalForDate(date, date));
+    if (action === '清空正文' && !await DailyHome.ask('清空这一天的正文？',
+      date + ' 的文字将被清空，随手记、录音和其他附件会保留。', '确认清空', true)) return false;
+    if (action === '移除记录' && !await DailyHome.ask('移除这一天的记录？',
+      date + ' 只留下了日子印记。取消全部印记后，这一天会从过往记录中消失。', '确认移除', true)) return false;
+    return await persistJournal(date);
+  } finally {
+    journalSaving = false;
+    if (!journalDateChangePending) updateJournalDirtyState();
+  }
+}
+
+async function persistJournal(date) {
   const content = clean(journalContent.value);
   const tagIds = selectedJournalTagIds(journalTag);
   const existingJournal = findJournalForDate(date, date);
@@ -7314,21 +6267,34 @@ async function saveJournalForDate(date) {
     return false;
   }
 
-  journals = mergeJournals(journals, [{
-    id: `journal-${date}`,
+  const previous = journals;
+  const otherDates = journals.filter((item) => journalIdentity(item) !== date);
+  journals = mergeJournals(otherDates, [{
+    ...(existingJournal && journalIdentity(existingJournal) === date ? existingJournal : {}),
+    id: existingJournal && journalIdentity(existingJournal) === date ? existingJournal.id : `journal-${date}`,
     date,
     sheetName: '',
     content,
     tagIds,
     media,
-    source: 'manual'
+    source: 'manual',
+    updatedAt: new Date().toISOString()
   }]);
 
   journals = removeEmptyJournalEntries(journals);
 
-  await saveState();
+  const pending = journals;
+  try {
+    await saveState();
+  } catch {
+    if (journals === pending) journals = previous;
+    journalSaveState.textContent = '保存失败';
+    window.whbr.setJournalDirty(true);
+    return false;
+  }
   renderJournalList();
-  journalSaveState.textContent = content || tagIds.length ? '已保存' : '已清空';
+  Life.renderDay();
+  journalSaveState.textContent = content || tagIds.length || media.length || RizhiDayTools.moments(existingJournal).length ? '已保存' : '已清空';
   return true;
 }
 
@@ -7354,7 +6320,7 @@ async function handleJournalDateCommit(nextDate, previousDate) {
 
   journalDateChangePending = true;
   try {
-    const choice = await openJournalUnsavedModal();
+    const choice = await openJournalUnsavedModal(previousDate);
     if (choice === 'cancel') {
       setDateInputValue(journalDate, previousDate);
       return;
@@ -7372,14 +6338,23 @@ async function handleJournalDateCommit(nextDate, previousDate) {
     renderSelectedJournal();
   } finally {
     journalDateChangePending = false;
+    DailyHome.syncHeader();
+    updateJournalDirtyState();
   }
 }
 
 function updateJournalDirtyState() {
   if (!journalSaveState) return;
-  if (hasUnsavedJournalChanges()) {
-    journalSaveState.textContent = '尚未保存';
-  }
+  const dirty = hasUnsavedJournalChanges();
+  window.whbr.setJournalDirty(dirty || JournalVoice.busy());
+  const date = committedDateInputValue(journalDate);
+  const existing = findJournalForDate(date, date);
+  const clearing = dirty && journalRemovalAction(existing);
+  saveJournalButton.disabled = !dirty || journalSaving || journalDateChangePending;
+  saveJournalButton.textContent = clearing ? clearing + '…' : '保存记录';
+  saveJournalButton.classList.toggle('warn-action', Boolean(clearing));
+  if (dirty && journalSaveState.textContent !== '保存失败') journalSaveState.textContent = '尚未保存';
+  else if (!dirty && ['尚未保存', '保存失败'].includes(journalSaveState.textContent)) journalSaveState.textContent = existing ? '已保存' : '';
 }
 
 async function confirmLeaveRecordsPageIfNeeded(targetPage) {
@@ -7397,10 +6372,12 @@ async function confirmLeaveRecordsPageIfNeeded(targetPage) {
   return saveSelectedJournal();
 }
 
-function openJournalUnsavedModal() {
-  if (!journalUnsavedModal) return Promise.resolve('cancel');
+function openJournalUnsavedModal(date = committedDateInputValue(journalDate)) {
+  if (pendingJournalUnsavedResolver) return Promise.resolve('cancel');
+  document.getElementById('journalUnsavedHint').textContent = '离开前，要保存 ' + date + ' 的更改吗？';
   journalUnsavedModal.classList.remove('hidden');
-  if (saveJournalBeforeLeaveButton) saveJournalBeforeLeaveButton.focus();
+  journalUnsavedModal.showModal();
+  cancelJournalNavigationButton.focus();
   return new Promise((resolve) => {
     pendingJournalUnsavedResolver = resolve;
   });
@@ -7408,6 +6385,7 @@ function openJournalUnsavedModal() {
 
 function resolveJournalUnsavedChoice(choice) {
   if (!pendingJournalUnsavedResolver) return;
+  journalUnsavedModal.close();
   journalUnsavedModal.classList.add('hidden');
   const resolver = pendingJournalUnsavedResolver;
   pendingJournalUnsavedResolver = null;
@@ -7423,12 +6401,16 @@ async function openMediaUploadModal() {
 
   pendingMediaItems = [];
   if (mediaUploadPreviewList) mediaUploadPreviewList.replaceChildren();
-  if (mediaUploadStatus) mediaUploadStatus.textContent = '正在创建安全的手机上传通道…';
+  if (mediaUploadStatus) mediaUploadStatus.textContent = '正在创建临时手机上传通道…';
   if (mediaNetworkDebug) mediaNetworkDebug.textContent = '正在创建并检测本机上传服务…';
   if (confirmMediaUploadButton) confirmMediaUploadButton.disabled = true;
   mediaUploadModal.classList.remove('hidden');
 
   const result = await window.whbr.media.startUploadSession(date);
+  if (mediaUploadModal.classList.contains('hidden')) {
+    if (result.ok) await window.whbr.media.cancelUpload(result.sessionId);
+    return;
+  }
   if (!result.ok) {
     if (mediaUploadStatus) mediaUploadStatus.textContent = result.error && result.error.message ? result.error.message : '无法创建上传通道。';
     return;
@@ -7436,21 +6418,26 @@ async function openMediaUploadModal() {
 
   activeMediaUploadSession = {
     id: result.sessionId,
+    uploadUrl: result.uploadUrl,
     date,
     diagnostics: result.diagnostics || null,
     networkEvents: Array.isArray(result.networkEvents) ? result.networkEvents : []
   };
   mediaUploadQr.src = result.qrDataUrl;
   mediaUploadQr.hidden = false;
-  if (mediaUploadHint) mediaUploadHint.textContent = '请用与电脑连接同一 Wi‑Fi 的手机扫描二维码，选择相册中的内容后上传。二维码 15 分钟内有效。';
+  if (mediaUploadHint) mediaUploadHint.textContent = 'Android 或 iPhone 连接同一局域网后扫码。15 分钟内可用多台手机上传，全部传完后再保存。';
   if (mediaUploadStatus) mediaUploadStatus.textContent = '等待手机上传…';
   renderMediaNetworkDebug();
 }
 
-async function closeMediaUploadModal() {
+async function closeMediaUploadModal(saved = false) {
+  if (activeMediaUploadSession?.saving) return;
+  if (!saved && pendingMediaItems.some(item => !item.removed)
+    && !await DailyHome.ask('放弃这次上传？', '已接收的内容还没有加入日记。关闭后需重新上传，手机上的原件不受影响。', '放弃上传', true)) return;
   const sessionId = activeMediaUploadSession && activeMediaUploadSession.id;
   activeMediaUploadSession = null;
   pendingMediaItems = [];
+  mediaUploadPreviewList.replaceChildren();
   if (mediaUploadModal) mediaUploadModal.classList.add('hidden');
   if (mediaUploadQr) mediaUploadQr.removeAttribute('src');
   if (sessionId) await window.whbr.media.cancelUpload(sessionId);
@@ -7460,12 +6447,10 @@ function handleMobileMediaUploaded(payload) {
   if (!activeMediaUploadSession || payload.sessionId !== activeMediaUploadSession.id) return;
   const received = Array.isArray(payload.items) ? payload.items : [];
   received.forEach((item) => {
-    if (!pendingMediaItems.some((current) => current.id === item.id)) pendingMediaItems.push({ ...item, annotation: '', removed: false });
+    if (!pendingMediaItems.some((current) => current.id === item.id)) pendingMediaItems.push({ ...item, removed: false });
   });
-  renderPendingMediaItems();
+  renderPendingMediaItems(true);
   renderMediaNetworkDebug();
-  if (mediaUploadStatus) mediaUploadStatus.textContent = `已接收 ${pendingMediaItems.filter((item) => !item.removed).length} 个内容，可在右侧填写注释。`;
-  if (confirmMediaUploadButton) confirmMediaUploadButton.disabled = pendingMediaItems.every((item) => item.removed);
 }
 
 function handleMediaNetworkEvent(payload) {
@@ -7504,78 +6489,47 @@ function renderMediaNetworkDebug() {
 }
 
 function handleMediaUploadExpired(payload) {
-  if (!activeMediaUploadSession || payload.sessionId !== activeMediaUploadSession.id) return;
-  activeMediaUploadSession = null;
-  if (mediaUploadStatus) mediaUploadStatus.textContent = '二维码已过期。请关闭此窗口后重新点击“上传照片”。';
-  if (confirmMediaUploadButton) confirmMediaUploadButton.disabled = true;
+  if (payload.sessionId !== activeMediaUploadSession?.id) return;
+  mediaUploadQr.hidden = true;
+  mediaUploadHint.textContent = '二维码已过期，已经接收的内容仍可保存。';
 }
 
-function renderPendingMediaItems() {
-  if (!mediaUploadPreviewList) return;
-  mediaUploadPreviewList.replaceChildren();
-  pendingMediaItems.filter((item) => !item.removed).forEach((item) => {
-    const row = document.createElement('div');
-    row.className = 'pending-media-row';
-    row.appendChild(createMediaThumbElement(item, { interactive: true, pending: true }));
-
-    const detail = document.createElement('div');
-    detail.className = 'pending-media-detail';
-    const name = document.createElement('strong');
-    name.textContent = item.originalName;
-    const type = document.createElement('span');
-    type.className = 'muted';
-    type.textContent = mediaKindLabel(item.kind);
-    const annotation = document.createElement('textarea');
-    annotation.className = 'media-annotation-input';
-    annotation.maxLength = 1000;
-    annotation.placeholder = '为这项内容添加注释（可选）';
-    annotation.value = item.annotation || '';
-    annotation.addEventListener('input', () => { item.annotation = annotation.value; });
-    detail.append(name, type, annotation);
-
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'icon-button media-remove-button';
-    remove.textContent = '×';
-    remove.setAttribute('aria-label', `移除 ${item.originalName}`);
-    remove.addEventListener('click', () => removePendingMediaItem(item.id));
-    row.append(detail, remove);
-    mediaUploadPreviewList.appendChild(row);
-  });
+function renderPendingMediaItems(append = false) {
+  MediaOrganizer.render(mediaUploadPreviewList, pendingMediaItems, true, append);
+  const count = pendingMediaItems.filter(item => !item.removed).length;
+  mediaUploadStatus.textContent = '已选 ' + count + ' 项，可调整顺序、文件名和备注。';
+  confirmMediaUploadButton.disabled = !count || !!activeMediaUploadSession?.saving;
 }
 
 async function confirmMediaUpload() {
-  if (!activeMediaUploadSession) return;
-  const selected = pendingMediaItems.filter((item) => !item.removed).map((item) => ({ id: item.id, annotation: item.annotation || '' }));
-  if (selected.length === 0) return;
-  confirmMediaUploadButton.disabled = true;
-  if (mediaUploadStatus) mediaUploadStatus.textContent = '正在生成兼容预览并归档到当天文件夹…';
   const session = activeMediaUploadSession;
-  const result = await window.whbr.media.confirmUpload(session.id, session.date, selected);
-  if (!result.ok) {
-    if (mediaUploadStatus) mediaUploadStatus.textContent = result.error && result.error.message ? result.error.message : '保存失败，请重试。';
-    confirmMediaUploadButton.disabled = false;
-    return;
+  if (!session || session.saving || !pendingMediaItems.some(item => !item.removed)) return;
+  session.saving = true;
+  confirmMediaUploadButton.disabled = closeMediaUploadModalButton.disabled = cancelMediaUploadButton.disabled = true;
+  mediaUploadPreviewList.inert = true;
+  mediaUploadStatus.textContent = '正在保存到 ' + session.date + '…';
+  try {
+    const entries = pendingMediaItems.map(({id, name, annotation, removed}) => ({id, name, annotation, removed}));
+    const result = await window.whbr.media.confirmUpload(session.id, session.date, entries);
+    if (!result.ok) throw new Error(result.error?.message || '保存失败，请重试。');
+    const existing = journals.find(entry => journalIdentity(entry) === session.date);
+    const entry = { id: 'journal-' + session.date, date: session.date, content: '', tagIds: [], ...existing,
+      media: [...(existing?.media || []), ...normalizeJournalMedia(result.media)], updatedAt: new Date().toISOString() };
+    await DayUi.commit({ journals: journals.filter(j => j !== existing).concat(entry).sort(compareJournals) });
+    renderJournalList();
+    Life.renderDay();
+    updateJournalDirtyState();
+    session.saving = false;
+    await closeMediaUploadModal(true);
+    setStatus('已保存 ' + result.media.length + ' 项到相册。', '', 3200);
+  } catch (error) {
+    mediaUploadStatus.textContent = error.message;
+  } finally {
+    session.saving = false;
+    mediaUploadPreviewList.inert = false;
+    closeMediaUploadModalButton.disabled = cancelMediaUploadButton.disabled = false;
+    confirmMediaUploadButton.disabled = !pendingMediaItems.some(item => !item.removed);
   }
-
-  const existing = findJournalForDate(session.date, session.date);
-  const media = [...normalizeJournalMedia(existing && existing.media), ...normalizeJournalMedia(result.media)];
-  journals = mergeJournals(journals, [{
-    id: `journal-${session.date}`,
-    date: session.date,
-    sheetName: '',
-    content: existing ? existing.content : clean(journalContent.value),
-    tagIds: existing ? journalTagIds(existing) : selectedJournalTagIds(journalTag),
-    media,
-    source: 'manual'
-  }]);
-  await saveState();
-  renderJournalList();
-  journalSaveState.textContent = '附件已保存';
-  activeMediaUploadSession = null;
-  pendingMediaItems = [];
-  mediaUploadModal.classList.add('hidden');
-  mediaUploadQr.removeAttribute('src');
 }
 
 function mediaKindLabel(kind) {
@@ -7632,7 +6586,7 @@ async function mediaFileUrl(relativePath, mediaRoot = '') {
 
 async function openMediaViewModal(media, options = {}) {
   const isPending = Boolean(options.pending);
-  mediaViewTitle.textContent = clean(media.annotation) || mediaKindLabel(media.kind);
+  mediaViewTitle.textContent = media.originalName || mediaKindLabel(media.kind);
   mediaViewContent.replaceChildren();
   if (!isPending && media.kind === 'live' && window.whbr && window.whbr.media && window.whbr.media.repairLive) {
     const repair = await window.whbr.media.repairLive(media);
@@ -7820,12 +6774,17 @@ async function closeMediaViewModal() {
 }
 
 function renderSelectedJournal() {
+  journalLastCursorPosition = null;
+  document.getElementById('journalVoiceStatus').textContent = '';
   const date = clean(journalDate.value);
   const journal = findJournalForDate(normalizeDate(date), date);
   journalContent.value = journal ? journal.content : '';
   setSelectedJournalTagIds(journalTag, journal ? journalTagIds(journal) : []);
   renderTagPicker(journalTag, journalTagPaletteButton, journalTagPalette);
-  journalSaveState.textContent = journal ? '已加载' : '尚未保存';
+  journalSaveState.textContent = journal ? '已保存' : '';
+  Life.renderDay();
+  updateJournalDirtyState();
+  DailyHome.syncHeader();
 }
 
 function preserveRecordsScroll(callback) {
@@ -7865,6 +6824,7 @@ function refreshJournalFilterViewPreservingScroll() {
 function renderJournalList() {
   ensureJournalViewDate();
   journalList.innerHTML = '';
+  recordsListPanel.classList.toggle('no-records', !journals.length);
 
   const visibleJournals = filteredJournalsForList();
 
@@ -7872,7 +6832,7 @@ function renderJournalList() {
     const empty = document.createElement('p');
     empty.className = 'muted';
     empty.textContent = journals.length === 0
-      ? '还没有每日记录。可以手动保存，也可以从表格文件中的记录内容或批注导入。'
+    ? '还没有记录。想写的时候，点右上角「返回写记录」。'
       : '没有符合当前筛选条件的记录。';
     journalList.appendChild(empty);
     return;
@@ -7882,6 +6842,7 @@ function renderJournalList() {
     const item = document.createElement('button');
     item.className = 'journal-item';
     item.type = 'button';
+    item.title = '查看 ' + journalDisplayDate(journal) + ' 的记录';
     item.addEventListener('click', () => {
       openJournalEntry(journal);
     });
@@ -7898,7 +6859,8 @@ function renderJournalList() {
     const preview = document.createElement('span');
     preview.className = 'journal-item-preview';
     const mediaCount = normalizeJournalMedia(journal.media).length;
-    preview.textContent = journal.content || (mediaCount ? `已添加 ${mediaCount} 个照片或视频附件。` : '这一天还没有填写生活记录。');
+    preview.textContent = journal.content || Life.momentText(journal) || (journal.media?.some(m => m.kind === 'audio')
+      ? '日记录音' : mediaCount ? `已添加 ${mediaCount} 个照片或视频附件。` : '日子印记');
     item.append(title, preview);
     journalList.appendChild(item);
   });
@@ -7941,6 +6903,7 @@ function journalSearchText(journal) {
   return [
     journalDisplayDate(journal),
     journal.content,
+    Life.momentText(journal),
     ...tags.flatMap((tag) => [tag.shortName, tag.fullName])
   ].filter(Boolean).join(' ');
 }
@@ -8013,16 +6976,17 @@ function renderJournalView(journal, targetDate, fallbackTitle) {
   const journalHeading = document.createElement('h3');
   journalHeading.textContent = '生活记录';
   const journalText = document.createElement('p');
-  const journalContentText = journal && journal.content ? journal.content : '这一天还没有生活记录。';
+  const journalContentText = [Life.momentText(journal), journal?.content].filter(Boolean).join('\n\n');
   journalText.textContent = journalContentText;
   journalSection.append(journalHeading, journalText);
   const journalGoalSection = createJournalGoalSummary(normalizedDate);
   if (journalGoalSection) journalSection.appendChild(journalGoalSection);
   mainPanel.appendChild(journalSection);
 
-  const taskSection = document.createElement('section');
-  const taskHeading = document.createElement('h3');
-  taskHeading.textContent = '异常与复盘';
+  const taskSection = document.createElement('details');
+  taskSection.className = 'day-fold';
+  const taskHeading = document.createElement('summary');
+  taskHeading.textContent = '任务与备注';
   taskSection.appendChild(taskHeading);
 
   const tasksWithFeedback = dayTasks.filter((task) => clean(task.details) || ['未完成', '部分完成'].includes(normalizeTaskStatus(task.status)));
@@ -8045,17 +7009,18 @@ function renderJournalView(journal, targetDate, fallbackTitle) {
     const mediaSection = document.createElement('section');
     mediaSection.className = 'journal-media-section';
     const mediaHeading = document.createElement('h3');
-    mediaHeading.textContent = '照片与视频';
+    const hasVoice = media.some(m => m.kind === 'audio');
+    mediaHeading.textContent = hasVoice ? '录音与附件' : '照片与视频';
     const mediaActions = document.createElement('div');
     mediaActions.className = 'journal-media-actions';
     const managing = journalMediaManageIdentity === journalIdentity(journal);
     const mediaHint = document.createElement('p');
     mediaHint.className = 'journal-media-selection-hint';
-    mediaHint.textContent = managing ? '选择要删除的附件，然后确认删除或取消。' : '点击缩略图可放大查看或播放。';
+    mediaHint.textContent = managing ? '选择要删除的附件，然后确认删除或取消。' : hasVoice ? '' : '点击缩略图可放大查看或播放。';
     const manageButton = document.createElement('button');
     manageButton.type = 'button';
     manageButton.className = 'secondary-button';
-    manageButton.textContent = managing ? '取消管理' : '管理照片与视频';
+    manageButton.textContent = managing ? '取消管理' : hasVoice ? '管理附件' : '管理照片与视频';
     manageButton.addEventListener('click', () => {
       journalMediaManageIdentity = managing ? '' : journalIdentity(journal);
       renderJournalView(journal, targetDate, fallbackTitle);
@@ -8090,7 +7055,15 @@ function renderJournalView(journal, targetDate, fallbackTitle) {
         selectionLabel.append(checkbox, selectionText);
         card.append(selectionLabel);
       }
-      card.appendChild(createMediaThumbElement(item));
+      if (item.kind === 'audio') {
+        card.classList.add('voice-card');
+        card.append(JournalVoice.player(item));
+      } else {
+        card.appendChild(createMediaThumbElement(item));
+        const caption = DayUi.el('span', 'album-caption', item.annotation || item.originalName);
+        caption.title = [item.originalName, item.annotation].filter(Boolean).join(' · ');
+        card.append(caption);
+      }
       gallery.appendChild(card);
     });
     deleteSelectedButton.addEventListener('click', () => void deleteJournalMediaItems(
@@ -8101,7 +7074,14 @@ function renderJournalView(journal, targetDate, fallbackTitle) {
       selectedIds,
       deleteSelectedButton
     ));
-    mediaActions.append(mediaHint, manageButton);
+    mediaActions.append(mediaHint);
+    if (!managing && media.some(item => item.kind !== 'audio')) {
+      const organize = DayUi.button('整理相册', () => MediaOrganizer.manage(journal));
+      organize.id = 'organizeAlbumButton';
+      mediaActions.append(organize);
+      manageButton.textContent = '选择删除…';
+    }
+    mediaActions.append(manageButton);
     if (managing) mediaActions.appendChild(deleteSelectedButton);
     mediaSection.append(mediaHeading, mediaActions, gallery);
     mediaPanel.appendChild(mediaSection);
@@ -8160,6 +7140,7 @@ function findJournalForDate(normalizedDate, rawDate) {
 }
 
 function closeJournalViewModal() {
+  JournalVoice.pauseAll();
   journalViewModal.classList.add('hidden');
 }
 
@@ -8263,14 +7244,9 @@ function taskIdentity(task) {
 }
 
 function isRenderableTask(task) {
-  const title = clean(task.title);
-  if (task.isDraft) return true;
-  if (task.source === 'untimed-table') return Boolean(title);
-  if (!task.startTime || !task.endTime) return false;
-  if (!title) return false;
-  if (task.source === 'schedule-template') return true;
-  if (/^[\d\s√✓×xX-]+$/.test(title)) return false;
-  return /[\u4e00-\u9fa5A-Za-z]/.test(title);
+  // Imported titles may consist entirely of digits, emoji or punctuation.
+  // Every dated entry must be accessible, including legacy entries without a time.
+  return Boolean(task && normalizeDate(task.date));
 }
 
 function taskStatusLabel(status) {
@@ -8281,43 +7257,9 @@ function taskStatusLabel(status) {
   return '未确认';
 }
 
-function openTaskEditModal(taskId) {
-  const task = tasks.find((item) => item.id === taskId);
-  if (!task) return;
-
-  editingTaskId = taskId;
-  taskEditTitle.textContent = task.title || '未命名安排';
-  taskDetails.value = task.details || '';
-  taskEditModal.classList.remove('hidden');
-  taskDetails.focus();
-}
-
-function closeTaskEditModal() {
-  editingTaskId = '';
-  taskEditModal.classList.add('hidden');
-}
-
-async function saveTaskEdit(event) {
-  event.preventDefault();
-  const task = tasks.find((item) => item.id === editingTaskId);
-  if (!task) return;
-
-  task.details = clean(taskDetails.value);
-  await saveState();
-  closeTaskEditModal();
-  renderTasksPreservingScroll();
-}
-
-function statusClass(status) {
-  if (status === '已完成' || status === '推定完成') return 'done';
-  if (status === '部分完成') return 'partial';
-  if (status === '未完成') return 'missed';
-  return 'pending';
-}
-
 function pageTitleFor(page) {
-  if (page === 'tasks') return '任务';
-  if (page === 'records') return '记录';
+  if (page === 'tasks') return '任务安排';
+  if (page === 'records') return '记录生活';
   if (page === 'settings') return '设置';
   return '统计';
 }
@@ -8403,14 +7345,15 @@ function normalizeTaskTemplateItems(value, categories = taskCategories()) {
   if (!Array.isArray(value)) return [];
   return value.map((task) => {
     const title = clean(task && task.title);
-    const startTime = normalizeTime(task && task.startTime);
-    const endTime = normalizeTime(task && task.endTime);
-    if (!title || timeToMinutes(startTime) === null || timeToMinutes(endTime) === null) return null;
+    const startTime = clean(task?.startTime);
+    const endTime = clean(task?.endTime);
+    const untimed = !startTime && !endTime;
+    if (!title || (!untimed && (timeToMinutes(startTime) === null || timeToMinutes(endTime) === null))) return null;
     const typeId = resolveTaskCategoryId(task && task.typeId, categories, task && task.type);
     const category = categories.find((item) => item.id === typeId);
     return {
-      startTime,
-      endTime,
+      startTime: untimed ? '' : normalizeTime(startTime),
+      endTime: untimed ? '' : normalizeTime(endTime),
       title,
       planDetails: clean(task && task.planDetails),
       typeId,
@@ -8433,15 +7376,6 @@ function formatTemplateWeekdays(value) {
   if (weekdays.length === 7) return '每天';
   const names = { 1: '周一', 2: '周二', 3: '周三', 4: '周四', 5: '周五', 6: '周六', 0: '周日' };
   return weekdays.map((weekday) => names[weekday]).join('、');
-}
-
-function suggestedTaskTemplateName(value) {
-  const weekdays = normalizeTemplateWeekdays(value);
-  if (weekdays.length === 0) return '';
-  if (weekdays.join(',') === '1,2,3,4,5') return '工作日安排';
-  if (weekdays.join(',') === '6,0') return '周末安排';
-  if (weekdays.length === 7) return '每日安排';
-  return `${formatTemplateWeekdays(weekdays)}安排`;
 }
 
 function normalizeTaskTemplates(value, categories = taskCategories()) {
@@ -8610,27 +7544,26 @@ function renderTagPicker(select, button, palette) {
   const selectedTags = selectedIds.map(journalTagById).filter(Boolean);
   button.classList.toggle('empty', selectedTags.length === 0);
   button.replaceChildren();
-  selectedTags.slice(0, 4).forEach((tag) => {
-    const swatch = document.createElement('span');
-    swatch.className = 'tag-picker-swatch';
-    swatch.style.background = tag.color;
-    button.appendChild(swatch);
-  });
-  if (selectedTags.length === 0 && button === journalTagFilterPaletteButton) {
-    const placeholder = document.createElement('span');
-    placeholder.className = 'tag-picker-placeholder';
-    placeholder.textContent = '选择标签';
-    button.appendChild(placeholder);
+  const filtering = select === journalTagFilter;
+  const names = selectedTags.map((tag) => tag.shortName).join(' · ');
+  const several = selectedTags.length > 1;
+  if (selectedTags.length && (!filtering || !several)) {
+    for (const tag of selectedTags.slice(0, 3)) {
+      const swatch = document.createElement('span');
+      swatch.className = 'tag-picker-swatch';
+      swatch.style.background = tag.color;
+      button.appendChild(swatch);
+    }
   }
-  if (selectedTags.length > 4) {
-    const count = document.createElement('span');
-    count.className = 'tag-picker-count';
-    count.textContent = `+${selectedTags.length - 4}`;
-    button.appendChild(count);
-  }
+  const name = document.createElement('span');
+  name.textContent = filtering
+    ? (several ? '已选 ' + selectedTags.length + ' 个' : names || '选择印记')
+    : names || '＋ 日子印记';
+  button.append(name);
+  button.setAttribute('aria-label', (filtering ? '筛选过往记录' : '选择日子印记') + (names ? '，已选 ' + names : ''));
   button.title = selectedTags.length
-    ? selectedTags.map((tag) => `${tag.shortName}：${tag.fullName}`).join('\n')
-    : '未设置标签';
+    ? selectedTags.map((tag) => tag.shortName + ' · ' + tag.fullName).join('\n')
+    : filtering ? '按印记筛选过往记录' : '给这一天选印记，保存记录后生效';
 
   palette.innerHTML = '';
   const emptyButton = createTagPaletteItem(null, select, button, palette);
@@ -8647,7 +7580,9 @@ function createTagPaletteItem(tag, select, button, palette) {
   item.className = 'tag-palette-item';
   item.classList.toggle('empty', !tag);
   item.classList.toggle('selected', Boolean(tag && selectedIds.has(tag.id)));
-  item.title = tag ? `${tag.shortName}：${tag.fullName}` : '清除全部标签';
+  const resetLabel = select === journalTagFilter ? '清除筛选' : '取消选择';
+  item.title = tag ? `${tag.shortName}：${tag.fullName}` : resetLabel;
+  item.disabled = !tag && !selectedIds.size;
   item.setAttribute('aria-label', item.title);
   item.setAttribute('aria-pressed', String(Boolean(tag && selectedIds.has(tag.id))));
   const swatch = document.createElement('span');
@@ -8656,13 +7591,20 @@ function createTagPaletteItem(tag, select, button, palette) {
   else swatch.textContent = '×';
   const label = document.createElement('span');
   label.className = 'tag-palette-label';
-  label.textContent = tag ? tag.shortName : '清除全部';
+  label.textContent = tag ? tag.shortName : resetLabel;
+  if (tag && select === journalTag && tag.fullName !== tag.shortName) {
+    const meaning = document.createElement('small');
+    meaning.textContent = tag.fullName;
+    label.append(meaning);
+  }
   const check = document.createElement('span');
   check.className = 'tag-palette-check';
   check.textContent = tag && selectedIds.has(tag.id) ? '✓' : '';
   item.append(swatch, label, check);
   item.addEventListener('click', (event) => {
     event.stopPropagation();
+    const keyboard = event.detail === 0;
+    const position = keyboard ? Array.from(palette.children).indexOf(item) : -1;
     if (!tag) {
       setSelectedJournalTagIds(select, []);
     } else {
@@ -8670,6 +7612,7 @@ function createTagPaletteItem(tag, select, button, palette) {
       if (option) option.selected = !option.selected;
     }
     select.dispatchEvent(new Event('change', { bubbles: true }));
+    if (keyboard) (palette.children[position]?.disabled ? button : palette.children[position])?.focus();
   });
   return item;
 }
@@ -8697,6 +7640,7 @@ function closeTagPalettesOnOutsideClick(event) {
   closeAllTagPalettes();
 }
 
+let expandedCategory = '';
 function renderTaskCategorySettings() {
   if (!taskCategorySettingsList) return;
   const categories = taskCategories();
@@ -8756,17 +7700,30 @@ function renderTaskCategorySettings() {
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
     deleteButton.className = 'task-category-delete-button';
-    deleteButton.textContent = '×';
+    deleteButton.textContent = '删除';
     deleteButton.title = `删除分类“${category.name}”`;
     deleteButton.setAttribute('aria-label', deleteButton.title);
     deleteButton.disabled = categories.length <= 1;
     deleteButton.addEventListener('click', () => requestTaskCategoryDelete(category.id));
-    actions.append(activeLabel, order, deleteButton);
+    const cycle = DayUi.el('button', 'cycle-expand', category.cycleEnabled
+      ? category.focusMinutes + ' / ' + category.breakMinutes + ' 分' : '专注周期');
+    cycle.type = 'button';
+    cycle.setAttribute('aria-expanded', String(expandedCategory === category.id));
+    cycle.onclick = () => {
+      expandedCategory = expandedCategory === category.id ? '' : category.id;
+      for (const card of taskCategorySettingsList.children) {
+        const open = card.dataset.categoryId === expandedCategory;
+        card.querySelector('.cycle-expand').setAttribute('aria-expanded', String(open));
+        card.querySelector('.task-category-cycle-row').hidden = !open;
+      }
+    };
+    actions.append(cycle, activeLabel, order, deleteButton);
     header.append(color, identity, actions);
     item.appendChild(header);
 
     const cycleRow = document.createElement('div');
     cycleRow.className = 'task-category-cycle-row';
+    cycleRow.hidden = expandedCategory !== category.id;
     const cycleToggle = document.createElement('label');
     cycleToggle.className = 'task-category-cycle-toggle';
     const cycleCheckbox = document.createElement('input');
@@ -9012,7 +7969,11 @@ async function requestTaskCategoryDelete(categoryId) {
     renderTaskCategorySettings();
     return;
   }
-  await deleteTaskCategory(categoryId, '');
+  const category = taskCategoryById(categoryId, categories);
+  if (category && await DailyHome.ask('删除分类「' + category.name + '」？',
+    '当前没有任务或模板使用该分类。想暂时隐藏它，也可以取消勾选「启用」。', '确认删除', true)) {
+    await deleteTaskCategory(categoryId, '');
+  }
 }
 
 async function deleteTaskCategory(categoryId, replacementId) {
@@ -9099,8 +8060,8 @@ function renderJournalTagSettings() {
     const deleteButton = document.createElement('button');
     deleteButton.className = 'delete-table-row';
     deleteButton.type = 'button';
-    deleteButton.textContent = '-';
-    deleteButton.setAttribute('aria-label', '删除标签');
+    deleteButton.textContent = '删除';
+    deleteButton.setAttribute('aria-label', '删除日子印记 ' + tag.shortName);
     deleteButton.addEventListener('click', () => deleteJournalTag(tag.id));
 
     row.append(color, shortName, fullName, deleteButton);
@@ -9136,14 +8097,26 @@ async function addJournalTag() {
 }
 
 async function deleteJournalTag(tagId) {
+  const tag = journalTagById(tagId);
+  if (!tag) return;
+  const affected = journals.filter((journal) => journalTagIds(journal).includes(tagId));
+  const onlyTag = affected.filter((j) => !clean(j.content) && !RizhiDayTools.moments(j).length
+    && !j.media?.length && journalTagIds(j).length === 1);
+  const hint = '将从 ' + affected.length + ' 条记录中移除此印记。正文、随手记和附件会保留。'
+    + (onlyTag.length ? '其中 ' + onlyTag.length + ' 条只有这个印记，移除后会从过往记录中消失。' : '');
+  if (!await DailyHome.ask('删除日子印记「' + tag.shortName + '」？', hint, '确认删除印记', true)) return;
   const tags = journalTags().filter((tag) => tag.id !== tagId);
-  profile = { ...normalizedProfile(), journalTags: tags };
-  journals = journals.map((journal) => ({
-    ...journal,
-    tagIds: journalTagIds(journal).filter((currentTagId) => currentTagId !== tagId)
-  }));
+  const changed = journals.flatMap((journal) => {
+    const ids = journalTagIds(journal);
+    if (!ids.includes(tagId)) return [journal];
+    const next = { ...journal, tagIds: ids.filter((id) => id !== tagId) };
+    delete next.tagId;
+    delete next.rating;
+    return journalHasCustomContent(next) ? [next] : [];
+  });
+  try { await DayUi.commit({ profile: { ...normalizedProfile(), journalTags: tags }, journals: changed }); }
+  catch { return; }
   appliedJournalTagFilters = appliedJournalTagFilters.filter((currentTagId) => currentTagId !== tagId);
-  await saveState();
   renderJournalTagSettings();
   populateJournalTagSelects();
   renderJournalList();
@@ -9190,8 +8163,10 @@ async function initializeAppData() {
         : {}
     });
     updateJournalFilterControls();
+    return true;
   } catch (error) {
-    setStatus(`加载数据失败：${error.message}`, '');
+    reportStorageError(error, true);
+    return false;
   }
 }
 
@@ -9294,6 +8269,7 @@ function latestJournalDate() {
 }
 
 async function migrateLegacyLocalStorageIfNeeded() {
+  if (localStorage.getItem('rizhi.legacyDataChecked') === '1') return;
   const legacyTasks = loadLegacyArray('whbr.tasks');
   const legacyJournals = loadLegacyArray('whbr.journals');
 
@@ -9307,7 +8283,8 @@ async function migrateLegacyLocalStorageIfNeeded() {
 
   if (legacyTasks.length > 0 || legacyJournals.length > 0) {
     await saveState();
-    clearLegacyLocalStorage();
+    // Keep the old values for recovery. Do not reimport them after an intentional reset.
+    localStorage.setItem('rizhi.legacyDataChecked', '1');
   }
 }
 
@@ -9320,10 +8297,30 @@ function loadLegacyArray(key) {
   }
 }
 
-async function saveState() {
-  const result = await window.whbr.saveData({ tasks, journals, profile });
-  storagePaths = result.paths || storagePaths;
-  updateStoragePathView();
+function reportStorageError(error, startup = false) {
+  const dialog = document.querySelector('#storageIssue');
+  document.querySelector('#storageIssueTitle').textContent = startup ? '未能安全读取数据' : '本次修改未保存';
+  document.querySelector('#storageIssueMessage').textContent = String(error.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+  document.querySelector('#storageIssueHint').textContent = startup
+    ? '自动生成和编辑已暂停。请先检查存储位置，保留原文件及副本，解决问题后重新读取。'
+    : '请先复制需要保留的修改。检查磁盘和数据目录，再重试保存。';
+  dialog.oncancel = (event) => { if (startup) event.preventDefault(); };
+  const action = document.querySelector('#storageIssueAction');
+  action.textContent = startup ? '重新读取' : '返回检查';
+  action.onclick = () => startup ? window.location.reload() : dialog.close();
+  if (!dialog.open) dialog.showModal();
+}
+
+async function saveState(next = { tasks, journals, profile }) {
+  floatingCandidates = null;
+  try {
+    const result = await window.whbr.saveData(next);
+    storagePaths = result.paths || storagePaths;
+    updateStoragePathView();
+  } catch (error) {
+    reportStorageError(error);
+    throw error;
+  }
 }
 
 async function chooseStorageRoot() {
@@ -9342,7 +8339,7 @@ async function chooseStorageRoot() {
     if (result.modelStatus) updateAsrModelStatus(result.modelStatus);
     showStorageRootMigrationStatus(result);
   } catch (error) {
-    setStatus(`迁移本地内容失败：${error.message || String(error)}`, 'error', 7000);
+    setStatus(`未能更改存放位置，${error.message || String(error)}`, 'error', 7000);
     await refreshAsrModelStatus();
   } finally {
     changeStorageRootButton.disabled = false;
@@ -9384,8 +8381,8 @@ async function deleteJournalMediaItems(journal, targetDate, fallbackTitle, media
   const response = await window.whbr.showMessageBox({
     type: 'warning',
     title: '删除所选附件',
-    message: `确认删除所选的 ${selectedMedia.length} 个照片或视频附件吗？`,
-    detail: '删除后无法恢复，但不会删除这一天的生活记录文字。',
+    message: `确认删除所选的 ${selectedMedia.length} 个附件吗？`,
+    detail: '附件将移到媒体目录的 .rizhi-recycle 中，保留当天的文字。',
     buttons: ['删除附件', '取消'],
     defaultId: 1,
     cancelId: 1
@@ -9393,36 +8390,36 @@ async function deleteJournalMediaItems(journal, targetDate, fallbackTitle, media
   if (!response || response.response !== 0) return;
 
   deleteButton.disabled = true;
-  const result = await window.whbr.media.deleteItems(selectedMedia);
-  if (!result || !result.ok) {
-    deleteButton.disabled = false;
-    setStatus(`删除附件失败：${result && result.error && result.error.message ? result.error.message : '未知错误'}`, 'error', 5000);
-    return;
-  }
-
   const selectedIdSet = new Set(selectedMedia.map((item) => item.id));
   const identity = journalIdentity(journal);
   let updatedJournal = null;
-  journals = journals.map((item) => {
+  const changed = journals.map((item) => {
     if (journalIdentity(item) !== identity) return item;
     updatedJournal = { ...item, media: normalizeJournalMedia(item.media).filter((mediaItem) => !selectedIdSet.has(mediaItem.id)) };
     return updatedJournal;
   });
   if (!updatedJournal) return;
-  journals = removeEmptyJournalEntries(journals);
+  try {
+    await commitReset(tasks, removeEmptyJournalEntries(changed), true);
+  } catch (error) {
+    reportStorageError(error);
+    return;
+  } finally {
+    deleteButton.disabled = false;
+  }
   updatedJournal = journals.find((item) => journalIdentity(item) === identity) || null;
-
+  Life.renderDay();
   mediaUrlCache.clear();
-  await saveState();
   renderJournalList();
   journalMediaManageIdentity = '';
   if (updatedJournal) renderJournalView(updatedJournal, targetDate, fallbackTitle);
   else closeJournalViewModal();
-  setStatus(`已删除 ${selectedMedia.length} 个附件。`, 'hidden');
+  setStatus(`已从记录移除 ${selectedMedia.length} 个附件。`, '', 4000);
 }
 
 function applyStorageMigrationResult(result) {
   if (result && result.data) {
+    taskUndoStack.length = taskRedoStack.length = 0;
     tasks = Array.isArray(result.data.tasks) ? result.data.tasks : tasks;
     journals = normalizeJournalCollection(result.data.journals || journals);
     profile = {
@@ -9529,43 +8526,57 @@ function closeResetModal() {
   resetModal.classList.add('hidden');
 }
 
-async function confirmReset() {
-  const selectedContents = getSelectedResetContents();
-  if (!resetConfirmCheck.checked || selectedContents.length === 0) return;
-
-  confirmResetButton.disabled = true;
-  if (deleteMode === 'period') {
-    await deleteSelectedPeriod(selectedContents);
-    closeResetModal();
-    return;
-  }
-
-  if (selectedContents.includes('tasks')) tasks = [];
-  if (selectedContents.includes('journals')) journals = [];
-  if (selectedContents.includes('media') && !selectedContents.includes('journals')) {
-    journals = journals.map((journal) => ({ ...journal, media: [] }));
-    journals = removeEmptyJournalEntries(journals);
-  }
-  const result = await window.whbr.resetData({ tasks, journals, profile }, {
-    clearMedia: selectedContents.includes('media')
-  });
-  clearLegacyLocalStorage();
+async function commitReset(nextTasks, nextJournals, clearMedia) {
+  const result = await window.whbr.resetData({ tasks: nextTasks, journals: nextJournals, profile }, { clearMedia });
+  tasks = nextTasks;
+  journals = nextJournals;
   storagePaths = result.paths || storagePaths;
-  loadProfileToForm();
-  updateStoragePathView();
-  renderAll();
-  closeResetModal();
-  setStatus(`已清空全部${getResetDeleteOptionDefinitions()
-    .filter(([value]) => selectedContents.includes(value))
-    .map(([, label]) => label)
-    .join('、')}。`, 'hidden');
+  if (result.retainedFiles?.length) {
+    await window.whbr.showMessageBox({
+      type: 'warning', message: `有 ${result.retainedFiles.length} 个附件保留在原位置，请手动核对。`
+    });
+  }
+}
+
+async function confirmReset() {
+  const selected = getSelectedResetContents();
+  if (!resetConfirmCheck.checked || !selected.length || confirmResetButton.disabled) return;
+  const period = deleteMode === 'period' ? getSelectedDeletionPeriod() : null;
+  if (deleteMode === 'period' && (!period || period.error)) return;
+  const inRange = (start, end = start) => !period || (start <= period.end && end >= period.start);
+  const nextTasks = selected.includes('tasks') ? tasks.filter((task) => !inRange(normalizeDate(task.date))) : tasks;
+  const nextJournals = removeEmptyJournalEntries(journals.map((journal) => {
+    const start = normalizeDate(journal.dateRangeStart || journal.date);
+    if (!inRange(start, normalizeDate(journal.dateRangeEnd || start))) return journal;
+    const media = selected.includes('media') ? [] : journal.media;
+    if (!selected.includes('journals')) return { ...journal, media };
+    const { id, date, dateRangeStart, dateRangeEnd } = journal;
+    return { id, date, dateRangeStart, dateRangeEnd, media, content: '', tagIds: [] };
+  }));
+  confirmResetButton.disabled = true;
+  try {
+    await commitReset(nextTasks, nextJournals, selected.includes('media'));
+    if (selected.includes('tasks')) {
+      taskUndoStack.length = taskRedoStack.length = 0;
+      for (const date of activePlanningDates) if (inRange(date)) activePlanningDates.delete(date);
+    }
+    mediaUrlCache.clear();
+    updateStoragePathView();
+    renderAll();
+    closeResetModal();
+    setStatus('已按勾选范围移除内容。', '', 4000);
+  } catch (error) {
+    reportStorageError(error);
+  } finally {
+    updateResetConfirmButton();
+  }
 }
 
 function getResetDeleteOptionDefinitions() {
   return [
     ['tasks', '任务安排', deleteMode === 'period' ? '删除选定日期或时期内的任务安排。' : '删除所有日期的任务安排。'],
-    ['journals', '生活记录', deleteMode === 'period' ? '删除选定日期或时期内的生活记录与文字内容。' : '删除全部生活记录与文字内容。'],
-    ['media', '照片和视频附件', deleteMode === 'period' ? '删除选定日期或时期内归档的全部照片、动态图片和视频。' : '删除全部归档的照片、动态图片和视频。']
+    ['journals', '生活记录与随手记', deleteMode === 'period' ? '移除选定范围内的日记、印记和随手记。' : '移除所有日期的日记、印记和随手记。'],
+    ['media', '录音、照片和视频附件', deleteMode === 'period' ? '删除选定日期或时期内归档的全部录音、照片、动态图片和视频。' : '删除全部归档的录音、照片、动态图片和视频。']
   ];
 }
 
@@ -9580,7 +8591,7 @@ function renderResetDeleteOptions() {
     input.type = 'checkbox';
     input.name = 'reset-delete-content';
     input.value = value;
-    input.checked = true;
+    input.checked = false;
     const text = document.createElement('span');
     const title = document.createElement('strong');
     title.textContent = label;
@@ -9636,54 +8647,6 @@ function renderResetPaths() {
   });
 }
 
-async function deleteSelectedPeriod(selectedContents) {
-  const period = getSelectedDeletionPeriod();
-  if (!period || period.error) return;
-  const { start, end } = period;
-  const isInPeriod = (date) => {
-    const normalizedDate = normalizeDate(date);
-    return normalizedDate >= start && normalizedDate <= end;
-  };
-
-  if (selectedContents.includes('tasks')) {
-    tasks = tasks.filter((task) => !isInPeriod(task.date));
-    Array.from(activePlanningDates).forEach((date) => {
-      if (isInPeriod(date)) activePlanningDates.delete(date);
-    });
-  }
-  if (selectedContents.includes('journals')) {
-    journals = journals.filter((journal) => {
-      const journalStart = normalizeDate(journal.dateRangeStart || journal.date);
-      const journalEnd = normalizeDate(journal.dateRangeEnd || journal.date);
-      return !((journalStart || journalEnd) <= end && (journalEnd || journalStart) >= start);
-    });
-  }
-  if (selectedContents.includes('media') && !selectedContents.includes('journals')) {
-    journals = journals.map((journal) => {
-      const journalStart = normalizeDate(journal.dateRangeStart || journal.date);
-      const journalEnd = normalizeDate(journal.dateRangeEnd || journal.date);
-      const overlapsPeriod = (journalStart || journalEnd) <= end && (journalEnd || journalStart) >= start;
-      return overlapsPeriod ? { ...journal, media: [] } : journal;
-    });
-    journals = removeEmptyJournalEntries(journals);
-  }
-
-  if (isInPeriod(taskDateFilter.value)) renderTasks();
-  if (selectedContents.includes('journals') && isInPeriod(journalDate.value)) journalContent.value = '';
-
-  if (selectedContents.includes('media')) {
-    const dates = enumerateDates(start, end);
-    await window.whbr.media.deleteForDates(dates);
-  }
-  const result = await window.whbr.resetData({ tasks, journals, profile });
-  storagePaths = result.paths || storagePaths;
-  renderAll();
-  setStatus(`已删除 ${formatDeletionPeriod(period)} 的${getResetDeleteOptionDefinitions()
-    .filter(([value]) => selectedContents.includes(value))
-    .map(([, label]) => label)
-    .join('、')}。`, 'hidden');
-}
-
 function updateStoragePathView() {
   if (storageRootPath) storageRootPath.textContent = storagePaths.storageRoot || storagePaths.dataDirectory || '尚未生成';
   dataFilePath.textContent = storagePaths.dataFilePath || '尚未生成';
@@ -9693,14 +8656,11 @@ function updateStoragePathView() {
   if (exportMonthInput && !exportMonthInput.value) exportMonthInput.value = formatLocalDate(new Date()).slice(0, 7);
 }
 
-function clearLegacyLocalStorage() {
-  localStorage.removeItem('whbr.tasks');
-  localStorage.removeItem('whbr.journals');
-}
-
 function setStatus(message, extraClass, timeoutMs = 0) {
   window.clearTimeout(statusTimer);
   statusBox.className = `status-box ${extraClass || ''}`.trim();
+  const target = pages.tasks.classList.contains('active') ? document.querySelector('.plan-messages') : document.body;
+  if (statusBox.parentElement !== target) target.prepend(statusBox);
 
   if (!statusBox.classList.contains('hidden')) {
     renderStatusContent(statusBox, message, hideStatus, 'status-box-message', 'status-box-close');
@@ -9749,6 +8709,7 @@ function clean(value) {
 }
 
 async function startApp() {
+  try { await LocalCenter.gate(); } catch (error) { reportStorageError(error, true); return; }
   void applyAppIcon();
   void applyAppVersion();
   void refreshUpdateStatus();
@@ -9767,7 +8728,11 @@ async function startApp() {
   syncProfileStatsReferenceControls();
   updateContextualNowButton();
 
-  await initializeAppData();
+  if (!await initializeAppData()) return;
+  DailyHome.start();
+  Life.start();
+  Planner.start();
+  LocalCenter.start();
   await refreshSystemTime();
   await maybeGenerateScheduledPlans(currentEffectiveNow || new Date());
   restartAutoPlanningScheduler();

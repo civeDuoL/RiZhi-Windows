@@ -13,7 +13,7 @@ const { resolveSelectedMemoryRoot } = require('../src/storage/storagePathSelecti
 
 (async () => {
   const testRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'rizhi-storage-test-'));
-  const userData = path.join(testRoot, 'user-data');
+  const userData = testRoot;
   const appRoot = path.join(testRoot, 'app');
   const app = {
     isPackaged: false,
@@ -39,7 +39,7 @@ const { resolveSelectedMemoryRoot } = require('../src/storage/storagePathSelecti
 
   try {
     const initialPaths = await getStoragePaths(app);
-    assert.equal(initialPaths.dataDirectory, path.join(appRoot, 'memory'));
+    assert.equal(initialPaths.dataDirectory, path.join(userData, 'memory'));
     const mediaRelativePath = '2026-09/2026-09-26/photo.jpg';
     const initialMediaFile = path.join(initialPaths.mediaDirectory, ...mediaRelativePath.split('/'));
     await fs.mkdir(path.dirname(initialMediaFile), { recursive: true });
@@ -156,7 +156,7 @@ const { resolveSelectedMemoryRoot } = require('../src/storage/storagePathSelecti
       getAppPath: () => path.join(testRoot, 'nested-app')
     };
     await saveData(nestedApp, data);
-    const intendedMemory = path.join(testRoot, 'nested-layout', 'rizhi', 'memory');
+    const intendedMemory = path.join(nestedApp.getPath('userData'), 'nested-layout', 'rizhi', 'memory');
     const accidentalMemory = path.join(intendedMemory, 'rizhi', 'memory');
     const accidental = await setStorageRoot(nestedApp, accidentalMemory, data);
     const restored = await setStorageRoot(nestedApp, intendedMemory, accidental.data);

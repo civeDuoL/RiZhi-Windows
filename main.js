@@ -7,12 +7,30 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const fsSync = require('fs');
 const fs = require('fs/promises');
-const { getDefaultMemoryDir, getStoragePaths, loadData, resetData, saveData, setStorageRoot, previewStorageRoot } = require('./src/storage/localDataStore');
+const { isRecordedMedia, getDefaultMemoryDir, getStoragePaths, loadData, resetData, saveData, setStorageRoot, previewStorageRoot } = require('./src/storage/localDataStore');
 const { resolveSelectedMemoryRoot } = require('./src/storage/storagePathSelection');
 const { createAsrModelManager } = require('./src/asr/modelManager');
 const { createAsrService } = require('./src/asr/asrService');
+const { ASR_MODEL_CONFIG, SENSE_VOICE_CONFIG } = require('./src/asr/asrModelConfig');
+const { storeVoiceNote, readVoiceNote } = require('./src/storage/voiceNote');
 const ffmpegStaticPath = require('ffmpeg-static');
 
+// Electron otherwise reuses the installed app's settings pointer, session and localStorage.
+const testingDesktop = !app.isPackaged && process.argv.includes('--rizhi-ui-test');
+if (!app.isPackaged) {
+  const isolatedRoot = path.join(__dirname, '.qa', 'development');
+  fsSync.mkdirSync(isolatedRoot, { recursive: true });
+  if (path.relative(fsSync.realpathSync(__dirname), fsSync.realpathSync(isolatedRoot)) !== path.join('.qa', 'development')) {
+    throw new Error('开发数据目录不能指向项目外的位置。');
+  }
+  const root = testingDesktop ? fsSync.mkdtempSync(path.join(isolatedRoot, 'test-')) : isolatedRoot;
+  app.setPath('userData', root);
+  app.setPath('sessionData', root);
+}
+
+const archive = require('./src/storage/dayArchive').createArchive(app);
+const { setArchive, inspectSaved } = require('./src/storage/localDataStore');
+setArchive(app, archive);
 const scheduleFileExtensions = ['xlsx', 'xls', 'csv', 'tsv'];
 const allowedExtensions = new Set(scheduleFileExtensions.map((extension) => `.${extension}`));
 const appIconPath = resolveAppAssetPath('rizhi.ico');
@@ -20,24 +38,12 @@ const appUiIconPath = resolveAppAssetPath('rizhi.svg');
 let mainWindow = null;
 let floatingTaskWindow = null;
 let floatingTaskPayload = null;
-let floatingTaskFlashTimer = null;
 let floatingTaskWindowReady = false;
 let pendingFloatingTaskFlashes = 0;
-let floatingTaskDockEdge = '';
-let floatingTaskDockDisplayId = null;
-let floatingTaskDockOrigin = null;
-let floatingTaskDockTimer = null;
-let floatingTaskPositionIgnoreUntil = 0;
-let floatingTaskMoveAnimationTimer = null;
-let floatingTaskInteractionUnlocked = false;
-let floatingTaskVisualSize = { width: 252, height: 124 };
-let floatingTaskPointerMonitor = null;
-let floatingTaskPointerHovered = false;
-let floatingTaskInputMonitor = null;
-let floatingTaskInputBuffer = '';
-let floatingTaskDragArmed = false;
-let floatingTaskDragOffset = null;
-let floatingTaskMiddleButtonDown = false;
+const FLOATING_TASK_SIZE = 56;
+let floatingDrag = null;
+let floatingPanel = null;
+let floatingPanelTimer = null;
 let autoUpdater = null;
 let qrCode = null;
 let reminderWindow = null;
@@ -68,6 +74,12 @@ function getScheduleFileParser() {
 }
 let tray = null;
 let isQuitting = false;
+let preparingQuit = false;
+let unsavedJournal = false;
+let unsavedMoment = false;
+let unsavedBubble = false;
+let saveFailed = false;
+const storageWrites = new Set();
 let isClosePromptShowing = false;
 let isUpdatePromptShowing = false;
 let updateCheckInFlight = null;
@@ -89,8 +101,14 @@ if (process.platform === 'win32') {
   app.setAppUserModelId('com.rizhi.pc');
 }
 
+function restrictWindow(window) {
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event) => event.preventDefault());
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
+    show: !testingDesktop,
     width: 1180,
     height: 760,
     minWidth: 920,
@@ -100,12 +118,14 @@ function createWindow() {
     icon: appIconPath,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      offscreen: testingDesktop,
       contextIsolation: true,
       nodeIntegration: false,
       backgroundThrottling: false
     }
   });
 
+  restrictWindow(mainWindow);
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
   configureMicrophonePermissionPolicy(mainWindow);
 
@@ -133,8 +153,7 @@ function createWindow() {
     isClosePromptShowing = false;
 
     if (choice.response === 1) {
-      isQuitting = true;
-      app.quit();
+      await requestQuit();
       return;
     }
 
@@ -211,8 +230,7 @@ function setupAutoUpdater() {
       noLink: true
     });
 
-    isQuitting = true;
-    autoUpdater.quitAndInstall(false, true);
+    await requestQuit(() => autoUpdater.quitAndInstall(false, true));
   });
 
   autoUpdater.on('error', (error) => {
@@ -301,28 +319,79 @@ function formatVersionLabel(version) {
   return text.startsWith('v') ? text : `v${text}`;
 }
 
-app.whenReady().then(() => {
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { if (app.isReady()) showMainWindow(); });
+  app.whenReady().then(startDesktop);
+}
+
+function startDesktop() {
   Menu.setApplicationMenu(null);
   createWindow();
-  startFloatingTaskInputMonitor();
-  createTray();
+  if (!testingDesktop) createTray();
   setupAutoUpdater();
 
   app.on('activate', () => {
     if (!mainWindow || mainWindow.isDestroyed()) createWindow();
     showMainWindow();
   });
-});
+}
 
 app.on('window-all-closed', () => {
   if (isQuitting && process.platform !== 'darwin') app.quit();
 });
 
-app.on('before-quit', () => {
+async function trackWrite(operation) {
+  const write = operation();
+  storageWrites.add(write);
+  try {
+    const result = await write;
+    saveFailed = false;
+    return result;
+  } catch (error) {
+    saveFailed = true;
+    throw error;
+  } finally {
+    storageWrites.delete(write);
+  }
+}
+
+async function requestQuit(quit = () => app.quit()) {
+  if (preparingQuit || isQuitting) return;
+  preparingQuit = true;
+  try {
+    if (asrPathChangeInProgress) {
+      await dialog.showMessageBox({ type: 'info', message: '正在迁移数据，请完成后再退出。' });
+      return;
+    }
+    while (storageWrites.size) await Promise.allSettled([...storageWrites]);
+    if (unsavedJournal || unsavedMoment || unsavedBubble || saveFailed) {
+      showMainWindow();
+      const choice = await dialog.showMessageBox(mainWindow, {
+        type: 'warning', title: '退出日织',
+        message: saveFailed ? '上一次保存未成功。' : unsavedBubble ? '悬浮球里还有没收好的随手记。'
+          : unsavedMoment ? '还有随手记草稿。' : '生活记录有未保存的修改。',
+        detail: '直接退出会丢失未保存的内容。',
+        buttons: ['返回检查', '放弃修改并退出'], defaultId: 0, cancelId: 0, noLink: true
+      });
+      if (choice.response !== 1) return;
+    }
+    while (storageWrites.size) await Promise.allSettled([...storageWrites]);
+    isQuitting = true;
+    quit();
+  } finally {
+    preparingQuit = false;
+  }
+}
+
+app.on('before-quit', (event) => {
+  if (!isQuitting && mainWindow && !mainWindow.isDestroyed()) {
+    event.preventDefault();
+    void requestQuit();
+    return;
+  }
   isQuitting = true;
-  clearTimeout(floatingTaskMoveAnimationTimer);
-  clearInterval(floatingTaskPointerMonitor);
-  stopFloatingTaskInputMonitor();
   for (const sessionId of mediaUploadSessions.keys()) {
     void closeMediaUploadSession(sessionId, { removeStaging: false });
   }
@@ -339,12 +408,16 @@ function createTray() {
       label: '打开日织',
       click: showMainWindow
     },
+    ...['随手记', '添加待安排'].map((label, index) => ({
+      label,
+      click() {
+        showMainWindow();
+        mainWindow.webContents.send('floating-task:action', { action: index ? 'inbox' : 'note' });
+      }
+    })),
     {
       label: '退出',
-      click: () => {
-        isQuitting = true;
-        app.quit();
-      }
+      click: () => void requestQuit()
     }
   ]));
   tray.on('click', showMainWindow);
@@ -389,19 +462,16 @@ function createFloatingTaskWindow() {
     ? screen.getDisplayMatching(mainWindow.getBounds())
     : screen.getPrimaryDisplay();
   const workArea = display.workArea;
-  const width = 252;
-  const height = 124;
+  const width = FLOATING_TASK_SIZE;
+  const height = FLOATING_TASK_SIZE;
   const margin = 24;
 
   floatingTaskWindow = new BrowserWindow({
+    show: !testingDesktop,
     width,
     height,
     x: workArea.x + workArea.width - width - margin,
     y: workArea.y + workArea.height - height - margin,
-    minWidth: width,
-    minHeight: height,
-    maxWidth: width,
-    maxHeight: 420,
     frame: false,
     transparent: true,
     resizable: false,
@@ -414,41 +484,29 @@ function createFloatingTaskWindow() {
     icon: appIconPath,
     webPreferences: {
       preload: path.join(__dirname, 'floatingTaskPreload.js'),
+      offscreen: testingDesktop,
       contextIsolation: true,
       nodeIntegration: false,
       backgroundThrottling: false
     }
   });
+  restrictWindow(floatingTaskWindow);
   applyFloatingTaskAlwaysOnTop();
-  setFloatingTaskInteractionUnlocked(false);
-  startFloatingTaskPointerMonitor();
+  floatingTaskWindow.on('moved', keepFloatingTaskOnScreen);
+  floatingTaskWindow.on('blur', closeFloatingPanel);
   floatingTaskWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   floatingTaskWindow.loadFile(path.join(__dirname, 'src', 'floating-task.html'));
   floatingTaskWindow.webContents.on('did-finish-load', () => {
     floatingTaskWindowReady = true;
-    startFloatingTaskInputMonitor();
     sendFloatingTaskUpdate();
     sendPendingFloatingTaskFlashes();
   });
   floatingTaskWindow.on('closed', () => {
-    clearTimeout(floatingTaskMoveAnimationTimer);
-    clearInterval(floatingTaskPointerMonitor);
-    floatingTaskMoveAnimationTimer = null;
-    floatingTaskPointerMonitor = null;
-    floatingTaskInteractionUnlocked = false;
-    floatingTaskDragArmed = false;
-    floatingTaskDragOffset = null;
-    floatingTaskMiddleButtonDown = false;
-    floatingTaskDockEdge = '';
-    floatingTaskDockDisplayId = null;
-    floatingTaskDockOrigin = null;
-    floatingTaskPointerHovered = false;
+    clearTimeout(floatingPanelTimer);
+    floatingPanel = null;
+    floatingDrag = null;
     floatingTaskWindow = null;
     floatingTaskWindowReady = false;
-  });
-  floatingTaskWindow.on('moved', () => {
-    if (floatingTaskInteractionUnlocked) return;
-    scheduleFloatingTaskDockCheck();
   });
   return floatingTaskWindow;
 }
@@ -460,13 +518,9 @@ function applyFloatingTaskAlwaysOnTop() {
 }
 
 function showFloatingTaskWindow() {
-  if (isQuitting) return;
+  if (isQuitting || archive.locked) return;
   const window = createFloatingTaskWindow();
-  window.showInactive();
-  floatingTaskDragArmed = false;
-  floatingTaskDragOffset = null;
-  floatingTaskMiddleButtonDown = false;
-  setFloatingTaskInteractionUnlocked(false);
+  if (!testingDesktop) window.showInactive();
   applyFloatingTaskAlwaysOnTop();
   sendFloatingTaskUpdate();
 }
@@ -476,414 +530,107 @@ function hideFloatingTaskWindow() {
   floatingTaskWindow.hide();
 }
 
-function scheduleFloatingTaskDockCheck() {
-  if (floatingTaskInteractionUnlocked) return;
-  if (Date.now() < floatingTaskPositionIgnoreUntil) return;
-  clearTimeout(floatingTaskDockTimer);
-  floatingTaskDockTimer = setTimeout(dockFloatingTaskIfNearEdge, 260);
+function keepFloatingTaskOnScreen() {
+  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
+  const { x, y, width, height } = floatingTaskWindow.getBounds();
+  const { workArea } = screen.getDisplayMatching({ x, y, width, height });
+  const safeX = Math.max(workArea.x, Math.min(x, workArea.x + workArea.width - width));
+  const safeY = Math.max(workArea.y, Math.min(y, workArea.y + workArea.height - height));
+  if (safeX !== x || safeY !== y) {
+    floatingTaskWindow.setBounds({ x: safeX, y: safeY, width, height });
+  }
 }
 
-function dockFloatingTaskIfNearEdge() {
-  if (floatingTaskInteractionUnlocked) return;
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-  const windowBounds = floatingTaskWindow.getBounds();
-  const bounds = getFloatingTaskVisualBounds();
-  if (!bounds) return;
-  const display = screen.getDisplayMatching(windowBounds);
-  const area = display.workArea;
-  const areaRight = area.x + area.width;
-  const areaBottom = area.y + area.height;
-  // The bubble never collapses into an edge tab. Dragging beyond a display
-  // simply returns the full card to that display's nearest visible edge.
-  floatingTaskDockEdge = '';
-  floatingTaskDockDisplayId = null;
-  floatingTaskDockOrigin = null;
-  const snapDistance = 24;
-  const leftGap = bounds.x - area.x;
-  const rightGap = areaRight - (bounds.x + bounds.width);
-  const topGap = bounds.y - area.y;
-  const bottomGap = areaBottom - (bounds.y + bounds.height);
-  let x = bounds.x;
-  let y = bounds.y;
-  if (leftGap <= snapDistance) x = area.x;
-  else if (rightGap <= snapDistance) x = areaRight - bounds.width;
-  if (topGap <= snapDistance) y = area.y;
-  else if (bottomGap <= snapDistance) y = areaBottom - bounds.height;
-  if (x !== bounds.x || y !== bounds.y) setFloatingTaskPosition(x, y);
-  setFloatingTaskInteractionUnlocked(false);
+function closeFloatingPanel() {
+  clearTimeout(floatingPanelTimer);
+  if (!floatingPanel || !floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
+  const { x, y } = floatingPanel;
+  floatingPanel = null;
+  floatingTaskWindow.setBounds({ x, y, width: FLOATING_TASK_SIZE, height: FLOATING_TASK_SIZE });
+  keepFloatingTaskOnScreen();
   sendFloatingTaskUpdate();
 }
 
-function getFloatingTaskFullyVisiblePosition(bounds, display) {
-  const area = display.workArea;
-  return {
-    x: Math.min(Math.max(bounds.x, area.x), area.x + area.width - bounds.width),
-    y: Math.min(Math.max(bounds.y, area.y), area.y + area.height - bounds.height)
-  };
-}
-
-function getFloatingTaskBoundsAtPosition(bounds, position) {
-  if (!position) return bounds;
-  return {
-    ...bounds,
-    x: position.x,
-    y: position.y
-  };
-}
-
-function getFloatingTaskDockTarget(bounds, edge = floatingTaskDockEdge, displayId = floatingTaskDockDisplayId) {
-  const display = screen.getAllDisplays().find((item) => item.id === displayId)
-    || screen.getDisplayMatching(bounds);
-  const area = display.workArea;
-  const tabSize = 18;
-  const savedOrigin = floatingTaskDockOrigin && floatingTaskDockOrigin.displayId === display.id
-    ? floatingTaskDockOrigin
-    : null;
-  const next = getFloatingTaskFullyVisiblePosition(
-    getFloatingTaskBoundsAtPosition(bounds, savedOrigin),
-    display
-  );
-  if (edge === 'left') next.x = area.x - bounds.width + tabSize;
-  if (edge === 'right') next.x = area.x + area.width - tabSize;
-  if (edge === 'top') next.y = area.y - bounds.height + tabSize;
-  if (edge === 'bottom') next.y = area.y + area.height - tabSize;
-  return next;
-}
-
-function setFloatingTaskDockedPosition({ animate = false } = {}) {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed() || !floatingTaskDockEdge) return;
+function toggleFloatingPanel() {
+  if (floatingPanel) return closeFloatingPanel();
   const bounds = floatingTaskWindow.getBounds();
-  const next = getFloatingTaskDockTarget(bounds);
-  moveFloatingTaskTo(next.x, next.y, { animate });
-}
-
-function expandFloatingTaskWindow({ preserveDock = false } = {}) {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed() || !floatingTaskDockEdge) return;
-  const bounds = floatingTaskWindow.getBounds();
-  const next = getFloatingTaskDockTarget(bounds);
-  const display = screen.getAllDisplays().find((item) => item.id === floatingTaskDockDisplayId)
-    || screen.getDisplayMatching(bounds);
-  const origin = getFloatingTaskFullyVisiblePosition(
-    getFloatingTaskBoundsAtPosition(
-      bounds,
-      floatingTaskDockOrigin && floatingTaskDockOrigin.displayId === display.id
-        ? floatingTaskDockOrigin
-        : next
-    ),
-    display
-  );
-  moveFloatingTaskTo(origin.x, origin.y, { animate: true });
-  if (!preserveDock) {
-    floatingTaskDockEdge = '';
-    floatingTaskDockDisplayId = null;
-    floatingTaskDockOrigin = null;
-  }
-  sendFloatingTaskUpdate();
-}
-
-function revealFloatingTaskForDrag() {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed() || !floatingTaskDockEdge) {
-    return floatingTaskWindow && !floatingTaskWindow.isDestroyed()
-      ? floatingTaskWindow.getBounds()
-      : null;
-  }
-  const bounds = floatingTaskWindow.getBounds();
-  const display = screen.getAllDisplays().find((item) => item.id === floatingTaskDockDisplayId)
-    || screen.getDisplayMatching(bounds);
-  const origin = getFloatingTaskFullyVisiblePosition(
-    getFloatingTaskBoundsAtPosition(
-      bounds,
-      floatingTaskDockOrigin && floatingTaskDockOrigin.displayId === display.id
-        ? floatingTaskDockOrigin
-        : getFloatingTaskDockTarget(bounds)
-    ),
-    display
-  );
-
-  // Keep the dock identity until the middle button actually begins dragging.
-  // Releasing Ctrl alone can then return the card to the same edge and corner.
-  floatingTaskPositionIgnoreUntil = Date.now() + 120;
-  if (Number.isFinite(origin.x) && Number.isFinite(origin.y)) {
-    floatingTaskWindow.setPosition(Math.round(origin.x), Math.round(origin.y));
-  } else {
-    console.warn('RiZhi: ignored invalid floating-task reveal position.', origin);
-  }
-  sendFloatingTaskUpdate();
-  return floatingTaskWindow.getBounds();
-}
-
-function setFloatingTaskPosition(x, y) {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-  if (!Number.isFinite(x) || !Number.isFinite(y)) {
-    console.warn('RiZhi: ignored invalid floating-task position.', { x, y });
-    return;
-  }
-  clearTimeout(floatingTaskMoveAnimationTimer);
-  floatingTaskMoveAnimationTimer = null;
-  floatingTaskPositionIgnoreUntil = Date.now() + 600;
-  floatingTaskWindow.setPosition(Math.round(x), Math.round(y));
-}
-
-function setFloatingTaskInteractionUnlocked(unlocked) {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-  floatingTaskInteractionUnlocked = Boolean(unlocked);
-  if (!floatingTaskInteractionUnlocked) {
-    floatingTaskDragArmed = false;
-    floatingTaskDragOffset = null;
-    floatingTaskMiddleButtonDown = false;
-  }
-  floatingTaskWindow.setIgnoreMouseEvents(!floatingTaskInteractionUnlocked, {
-    forward: !floatingTaskInteractionUnlocked
+  const { workArea } = screen.getDisplayMatching(bounds);
+  const width = 362;
+  const height = 188;
+  const right = bounds.x + width > workArea.x + workArea.width;
+  const bottom = bounds.y + height > workArea.y + workArea.height;
+  floatingPanel = { x: bounds.x, y: bounds.y, right, bottom };
+  floatingTaskWindow.setBounds({
+    x: right ? bounds.x + bounds.width - width : bounds.x,
+    y: bottom ? bounds.y + bounds.height - height : bounds.y,
+    width, height
   });
   sendFloatingTaskUpdate();
+  floatingPanelTimer = setTimeout(closeFloatingPanel, 15000);
 }
 
-function startFloatingTaskInputMonitor() {
-  if (process.platform !== 'win32' || floatingTaskInputMonitor) return;
-
-  // Electron can forward pointer movement through a click-through window, but
-  // it cannot receive mouse-button events there. This tiny local Windows helper
-  // only reports modifier/button state, so we can claim the bubble before the
-  // middle button is pressed. Middle-button dragging is moved explicitly below
-  // because Chromium's native drag regions only respond to the left button.
-  const script = `
-Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class RiZhiFloatingTaskInput {
-  [DllImport("user32.dll")]
-  public static extern short GetAsyncKeyState(int virtualKey);
-}
-'@
-while ($true) {
-  $ctrl = (([RiZhiFloatingTaskInput]::GetAsyncKeyState(0x11) -band 0x8000) -ne 0)
-  $middle = (([RiZhiFloatingTaskInput]::GetAsyncKeyState(0x04) -band 0x8000) -ne 0)
-  [Console]::Out.WriteLine(([int]$ctrl).ToString() + ',' + ([int]$middle).ToString())
-  Start-Sleep -Milliseconds 16
-}`;
-  const executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const monitor = spawn(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script], {
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
-  floatingTaskInputMonitor = monitor;
-  monitor.stdout.setEncoding('utf8');
-  monitor.stdout.on('data', (chunk) => {
-    floatingTaskInputBuffer += chunk;
-    const lines = floatingTaskInputBuffer.split(/\r?\n/);
-    floatingTaskInputBuffer = lines.pop() || '';
-    for (const line of lines) {
-      const [ctrl, middleButton] = line.trim().split(',').map(Number);
-      if ([ctrl, middleButton].some((value) => !Number.isFinite(value))) continue;
-      handleFloatingTaskInputState(Boolean(ctrl), Boolean(middleButton));
-    }
-  });
-  monitor.stderr.setEncoding('utf8');
-  monitor.stderr.on('data', (chunk) => {
-    const message = String(chunk || '').trim();
-    if (message) {
-      console.warn('RiZhi: floating-task input monitor:', message);
-    }
-  });
-  monitor.on('exit', (code) => {
-    if (floatingTaskInputMonitor === monitor) {
-      floatingTaskInputMonitor = null;
-      floatingTaskInputBuffer = '';
-      if (!isQuitting) {
-        console.warn(`RiZhi: floating-task input monitor stopped (code ${code ?? 'unknown'}); retrying.`);
-        setTimeout(startFloatingTaskInputMonitor, 1000);
-      }
-    }
-  });
-  monitor.on('error', (error) => {
-    if (floatingTaskInputMonitor === monitor) {
-      console.warn('RiZhi: floating-task input monitor unavailable:', error.message);
-      floatingTaskInputMonitor = null;
-      floatingTaskInputBuffer = '';
-    }
-  });
-}
-
-function stopFloatingTaskInputMonitor() {
-  if (!floatingTaskInputMonitor) return;
-  floatingTaskInputMonitor.kill();
-  floatingTaskInputMonitor = null;
-  floatingTaskInputBuffer = '';
-}
-
-function handleFloatingTaskInputState(ctrlDown, middleButtonDown) {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-
-  if (!floatingTaskDragArmed) {
-    if (!ctrlDown || middleButtonDown) return;
-    const point = screen.getCursorScreenPoint();
-    const visualBounds = getFloatingTaskVisualBounds();
-    if (!visualBounds || !isPointInsideBounds(point, visualBounds)) return;
-
-    clearTimeout(floatingTaskDockTimer);
-    clearTimeout(floatingTaskMoveAnimationTimer);
-    revealFloatingTaskForDrag();
-    floatingTaskDragArmed = true;
-    floatingTaskDragOffset = null;
-    floatingTaskMiddleButtonDown = false;
-    setFloatingTaskInteractionUnlocked(true);
-    applyFloatingTaskAlwaysOnTop();
+ipcMain.on('floating-task:control', (event, action, taskId) => {
+  const win = floatingTaskWindow;
+  if (!win || win.isDestroyed() || event.sender !== win.webContents
+      || event.senderFrame !== win.webContents.mainFrame
+      || event.senderFrame.url !== pathToFileURL(path.join(__dirname, 'src', 'floating-task.html')).href) return;
+  if (action === 'toggle') toggleFloatingPanel();
+  if (action === 'draft') unsavedBubble = taskId === true;
+  if (floatingPanel && ['writing', 'reading'].includes(action)) {
+    clearTimeout(floatingPanelTimer);
+    if (action === 'reading') floatingPanelTimer = setTimeout(closeFloatingPanel, 15000);
     return;
   }
-
-  if (middleButtonDown) {
-    const point = screen.getCursorScreenPoint();
-    if (!floatingTaskMiddleButtonDown || !floatingTaskDragOffset) {
-      const bounds = floatingTaskWindow.getBounds();
-      floatingTaskDragOffset = {
-        x: point.x - bounds.x,
-        y: point.y - bounds.y
-      };
-    }
-    floatingTaskMiddleButtonDown = true;
-    if (floatingTaskDockEdge) {
-      floatingTaskDockEdge = '';
-      floatingTaskDockDisplayId = null;
-      floatingTaskDockOrigin = null;
-      sendFloatingTaskUpdate();
-    }
-    clearTimeout(floatingTaskMoveAnimationTimer);
-    floatingTaskMoveAnimationTimer = null;
-    const nextX = point.x - floatingTaskDragOffset.x;
-    const nextY = point.y - floatingTaskDragOffset.y;
-    if (Number.isFinite(nextX) && Number.isFinite(nextY)) {
-      floatingTaskWindow.setPosition(Math.round(nextX), Math.round(nextY));
-    }
+  if (action === 'save-note' && floatingPanel && !archive.locked && dataLoaded && typeof taskId === 'string' && taskId.trim() && taskId.length <= 5000) {
+    mainWindow.webContents.send('floating-task:action', { action, text: taskId });
     return;
   }
-
-  // Keep accepting events until both controls are released. This ensures a
-  // release order of either Ctrl-first or middle-button-first is safe.
-  floatingTaskMiddleButtonDown = false;
-  floatingTaskDragOffset = null;
-  if (ctrlDown) return;
-  setFloatingTaskInteractionUnlocked(false);
-  if (floatingTaskDockEdge) {
-    setFloatingTaskDockedPosition({ animate: true });
-    sendFloatingTaskUpdate();
+  if (floatingPanel && ['start', 'pause', 'done', 'extend5', 'extend15', 'extend30', 'later'].includes(action)) {
+    if (taskId !== floatingTaskPayload?.taskId || !mainWindow || mainWindow.isDestroyed()) return;
+    if (action === 'done' || action === 'later') closeFloatingPanel();
+    mainWindow.webContents.send('floating-task:action', { action, taskId });
     return;
   }
-  setTimeout(scheduleFloatingTaskDockCheck, 120);
-}
-
-function setFloatingTaskPointerHovered(hovered) {
-  const next = Boolean(hovered);
-  if (floatingTaskPointerHovered === next) return;
-  floatingTaskPointerHovered = next;
-  sendFloatingTaskUpdate();
-}
-
-function isPointInsideBounds(point, bounds) {
-  return point.x >= bounds.x
-    && point.x <= bounds.x + bounds.width
-    && point.y >= bounds.y
-    && point.y <= bounds.y + bounds.height;
-}
-
-function getFloatingTaskVisualBounds() {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return null;
-  const windowBounds = floatingTaskWindow.getBounds();
-  return {
-    x: windowBounds.x,
-    y: windowBounds.y,
-    // The renderer measures the card itself. It is the coordinate system used
-    // for all hit testing and edge alignment, regardless of any transparent
-    // outer window area introduced by Windows DPI scaling.
-    width: Math.min(windowBounds.width, floatingTaskVisualSize.width || windowBounds.width),
-    height: Math.min(windowBounds.height, floatingTaskVisualSize.height || windowBounds.height)
-  };
-}
-
-function startFloatingTaskPointerMonitor() {
-  if (floatingTaskPointerMonitor) return;
-  floatingTaskPointerMonitor = setInterval(() => {
-    if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-    const point = screen.getCursorScreenPoint();
-    const visualBounds = getFloatingTaskVisualBounds();
-    const isHovering = visualBounds && isPointInsideBounds(point, visualBounds);
-    setFloatingTaskPointerHovered(isHovering);
-  }, 35);
-}
-
-function moveFloatingTaskTo(x, y, { animate = false, onComplete } = {}) {
-  if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-  if (!Number.isFinite(x) || !Number.isFinite(y)) {
-    console.warn('RiZhi: ignored invalid floating-task animation target.', { x, y });
-    return;
+  if (action === 'dismiss') closeFloatingPanel();
+  if (action === 'open') {
+    closeFloatingPanel();
+    showMainWindow();
   }
-  if (!animate) {
-    setFloatingTaskPosition(x, y);
-    if (onComplete) onComplete();
-    return;
+  if (action === 'down') {
+    const pointer = screen.getCursorScreenPoint();
+    const origin = floatingPanel || win.getBounds();
+    floatingDrag = { x: origin.x - pointer.x, y: origin.y - pointer.y };
   }
-
-  const from = floatingTaskWindow.getBounds();
-  const targetX = Math.round(x);
-  const targetY = Math.round(y);
-  if (from.x === targetX && from.y === targetY) {
-    if (onComplete) onComplete();
-    return;
+  if (action === 'drag' && floatingDrag) {
+    closeFloatingPanel();
+    const pointer = screen.getCursorScreenPoint();
+    win.setPosition(pointer.x + floatingDrag.x, pointer.y + floatingDrag.y);
   }
-
-  clearTimeout(floatingTaskMoveAnimationTimer);
-  const duration = 260;
-  const startedAt = Date.now();
-  floatingTaskPositionIgnoreUntil = startedAt + duration + 650;
-  const step = () => {
-    if (!floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-    const progress = Math.min(1, (Date.now() - startedAt) / duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    floatingTaskWindow.setPosition(
-      Math.round(from.x + (targetX - from.x) * eased),
-      Math.round(from.y + (targetY - from.y) * eased)
-    );
-    if (progress < 1) {
-      floatingTaskMoveAnimationTimer = setTimeout(step, 16);
-      return;
-    }
-    floatingTaskMoveAnimationTimer = null;
-    if (onComplete) onComplete();
-  };
-  step();
-}
+  if (action === 'up') {
+    floatingDrag = null;
+    keepFloatingTaskOnScreen();
+  }
+});
 
 function sendFloatingTaskUpdate() {
   if (!floatingTaskWindow || floatingTaskWindow.isDestroyed() || floatingTaskWindow.webContents.isDestroyed()) return;
-  floatingTaskWindow.webContents.send('floating-task:update', {
-    ...(floatingTaskPayload || {}),
-    interactionUnlocked: floatingTaskInteractionUnlocked,
-    pointerHovered: floatingTaskPointerHovered,
-    docked: Boolean(floatingTaskDockEdge),
-    dockEdge: floatingTaskDockEdge
-  });
+  const panel = floatingPanel ? { right: floatingPanel.right, bottom: floatingPanel.bottom } : null;
+  const payload = floatingTaskPayload || {};
+  const { active, state, countdown, categoryColor, progress } = payload;
+  floatingTaskWindow.webContents.send('floating-task:update', panel
+    ? { ...payload, panel } : { active, state, countdown, categoryColor, progress });
 }
 
 function flashFloatingTaskWindow() {
   if (isQuitting) return;
   const window = createFloatingTaskWindow();
   pendingFloatingTaskFlashes += 1;
-  const shouldRedock = Boolean(floatingTaskDockEdge);
-  if (shouldRedock) expandFloatingTaskWindow({ preserveDock: true });
-  window.showInactive();
-  setFloatingTaskInteractionUnlocked(false);
+  if (!testingDesktop) window.showInactive();
   applyFloatingTaskAlwaysOnTop();
   sendFloatingTaskUpdate();
   sendPendingFloatingTaskFlashes();
-
-  clearTimeout(floatingTaskFlashTimer);
-  floatingTaskFlashTimer = null;
-  if (shouldRedock) {
-    floatingTaskFlashTimer = setTimeout(() => {
-      floatingTaskFlashTimer = null;
-      setFloatingTaskDockedPosition({ animate: true });
-    }, 6700);
-  }
 }
+
 
 function sendPendingFloatingTaskFlashes() {
   if (!floatingTaskWindowReady || !floatingTaskWindow || floatingTaskWindow.isDestroyed() || pendingFloatingTaskFlashes === 0) return;
@@ -1048,6 +795,23 @@ function configureMicrophonePermissionPolicy(window) {
   });
 }
 
+function modelPreferencePath() {
+  return path.join(app.getPath('userData'), 'offline-asr-choice.txt');
+}
+
+function preferredModel() {
+  if (!app.isPackaged && process.env.RIZHI_ASR_MODEL_DIR) return ASR_MODEL_CONFIG;
+  try {
+    const kind = fsSync.readFileSync(modelPreferencePath(), 'utf8').trim();
+    if (kind === 'senseVoice') return SENSE_VOICE_CONFIG;
+    if (kind === 'qwen3Asr') return ASR_MODEL_CONFIG;
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const sense = createAsrModelManager({ app, modelConfig: SENSE_VOICE_CONFIG }).getRuntimeConfig();
+  if (Object.values(sense.files).every(file => fsSync.existsSync(file))) return SENSE_VOICE_CONFIG;
+  const previous = createAsrModelManager({ app }).getRuntimeConfig();
+  return fsSync.existsSync(previous.files.decoder) ? ASR_MODEL_CONFIG : SENSE_VOICE_CONFIG;
+}
+
 function getAsrService() {
   if (asrService) return asrService;
 
@@ -1056,7 +820,7 @@ function getAsrService() {
   // RIZHI_ASR_MODEL_DIR; silently preferring a project-local directory made the
   // settings screen report a model as installed after the downloaded copy had
   // been removed.
-  const modelManager = createAsrModelManager({ app });
+  const modelManager = createAsrModelManager({ app, modelConfig: preferredModel() });
     asrService = createAsrService({ app, modelManager });
     asrService.on('partial-result', (payload) => sendAsrEvent('asr:partial', payload));
     asrService.on('final-result', (payload) => sendAsrEvent('asr:final', payload));
@@ -1072,18 +836,29 @@ function sendAsrEvent(channel, payload) {
 }
 
 function isMainWindowSender(event) {
-  return Boolean(mainWindow) && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents;
+  return Boolean(mainWindow) && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents
+    && event.senderFrame === mainWindow.webContents.mainFrame
+    && event.senderFrame.url === pathToFileURL(path.join(__dirname, 'src', 'index.html')).href;
 }
 
-function isFloatingTaskWindowSender(event) {
-  return Boolean(floatingTaskWindow) && !floatingTaskWindow.isDestroyed() && event.sender === floatingTaskWindow.webContents;
+function handleMainRequest(channel, handler) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!isMainWindowSender(event)) throw new Error('操作仅允许来自日织主窗口。');
+    return handler(event, ...args);
+  });
 }
+
 
 ipcMain.on('floating-task:update', (event, payload = {}) => {
-  if (!isMainWindowSender(event)) return;
+  if (!isMainWindowSender(event) || archive.locked) return;
   const categoryColor = String(payload.categoryColor || '').trim();
   floatingTaskPayload = {
+    taskId: String(payload.taskId || ''),
+    tracking: Boolean(payload.tracking),
+    fixed: Boolean(payload.fixed),
     active: Boolean(payload.active),
+    progress: Math.min(1, Math.max(0, Number(payload.progress) || 0)),
+    nextLabel: String(payload.nextLabel || '').slice(0, 140),
     title: String(payload.title || '').slice(0, 120),
     timeRange: String(payload.timeRange || '').slice(0, 48),
     details: String(payload.details || '').slice(0, 300),
@@ -1100,42 +875,20 @@ ipcMain.on('floating-task:update', (event, payload = {}) => {
   sendFloatingTaskUpdate();
 });
 
-ipcMain.on('floating-task:open-main', (event) => {
-  if (!isFloatingTaskWindowSender(event)) return;
-  showMainWindow();
-});
 
-ipcMain.on('floating-task:expand', (event) => {
-  if (!isFloatingTaskWindowSender(event)) return;
-  expandFloatingTaskWindow();
-});
-
-ipcMain.on('floating-task:resize', (event, requestedSize = {}) => {
-  if (!isFloatingTaskWindowSender(event) || !floatingTaskWindow || floatingTaskWindow.isDestroyed()) return;
-  const width = Math.max(252, Math.min(252, Math.round(Number(requestedSize.width) || 252)));
-  const height = Math.max(124, Math.min(420, Math.round(Number(requestedSize.height) || 124)));
-  floatingTaskVisualSize = { width, height };
-  const bounds = floatingTaskWindow.getBounds();
-  if (bounds.width === width && bounds.height === height) return;
-  // setContentSize applies a second DPI conversion on some Windows displays,
-  // making the transparent window much larger than the visible card. Bounds
-  // are already expressed in the same display coordinates used for dragging.
-  floatingTaskWindow.setBounds({ x: bounds.x, y: bounds.y, width, height });
-  if (floatingTaskDockEdge && !floatingTaskFlashTimer) {
-    setFloatingTaskDockedPosition();
-    return;
+ipcMain.on('floating-task:saved', (event, success) => {
+  if (isMainWindowSender(event) && floatingTaskWindow && !floatingTaskWindow.isDestroyed()) {
+    floatingTaskWindow.webContents.send('floating-task:saved', success === true);
   }
-  const display = screen.getDisplayMatching(floatingTaskWindow.getBounds());
-  const area = display.workArea;
-  const resizedBounds = floatingTaskWindow.getBounds();
-  setFloatingTaskPosition(
-    Math.min(Math.max(resizedBounds.x, area.x), area.x + area.width - resizedBounds.width),
-    Math.min(Math.max(resizedBounds.y, area.y), area.y + area.height - resizedBounds.height)
-  );
+});
+
+ipcMain.on('day:remind', (event, payload) => {
+  if (!isMainWindowSender(event) || testingDesktop || !dataLoaded || archive.locked) return;
+  showDesktopReminder({ title: String(payload.title || '').slice(0, 40), body: String(payload.body || '').slice(0, 100) });
 });
 
 ipcMain.on('floating-task:flash', (event) => {
-  if (!isMainWindowSender(event)) return;
+  if (!isMainWindowSender(event) || archive.locked) return;
   flashFloatingTaskWindow();
 });
 
@@ -1147,7 +900,7 @@ function serializeAsrError(error) {
 }
 
 function createAsrIpcResponse(action, { allowPathChange = false } = {}) {
-  return async (event) => {
+  return async (event, payload) => {
     if (!isMainWindowSender(event)) {
       return { ok: false, error: { code: 'ASR_IPC_DENIED', message: '不允许的 ASR IPC 请求。' } };
     }
@@ -1155,7 +908,7 @@ function createAsrIpcResponse(action, { allowPathChange = false } = {}) {
       if (asrPathChangeInProgress && !allowPathChange) {
         return { ok: false, error: { code: 'ASR_MODEL_BUSY', message: '模型路径正在更改，请稍后使用。' } };
       }
-      const result = await action(getAsrService());
+      const result = await action(getAsrService(), payload);
       return { ok: true, ...result };
     } catch (error) {
       return { ok: false, error: serializeAsrError(error) };
@@ -1163,7 +916,7 @@ function createAsrIpcResponse(action, { allowPathChange = false } = {}) {
   };
 }
 
-ipcMain.handle('system:getTime', () => {
+handleMainRequest('system:getTime', () => {
   const now = new Date();
   return {
     iso: now.toISOString(),
@@ -1172,12 +925,12 @@ ipcMain.handle('system:getTime', () => {
   };
 });
 
-ipcMain.handle('app:getIconUrl', () => {
+handleMainRequest('app:getIconUrl', () => {
   return pathToFileURL(appUiIconPath).toString();
 });
 
-ipcMain.handle('app:getVersion', () => {
-  return app.getVersion();
+handleMainRequest('app:getVersion', () => {
+  return app.isPackaged ? app.getVersion() : require('./package.json').version + ' · 开发版';
 });
 
 ipcMain.handle('app:getUpdateStatus', (event) => {
@@ -1208,7 +961,7 @@ ipcMain.handle('media:startUploadSession', async (event, payload = {}) => {
 ipcMain.handle('media:confirmUpload', async (event, payload = {}) => {
   if (!isMainWindowSender(event)) return mediaError('MEDIA_IPC_DENIED', '不允许的媒体上传请求。');
   try {
-    return await confirmMediaUpload(payload.sessionId, payload.date, payload.entries);
+    return await trackWrite(() => confirmMediaUpload(payload.sessionId, payload.date, payload.entries));
   } catch (error) {
     console.error('RiZhi media confirmation error:', error);
     return mediaError('MEDIA_CONFIRM_ERROR', error.message || '媒体归档失败。');
@@ -1221,48 +974,6 @@ ipcMain.handle('media:cancelUpload', async (event, sessionId) => {
   return { ok: true };
 });
 
-ipcMain.handle('media:deleteForDates', async (event, dates = []) => {
-  if (!isMainWindowSender(event)) return mediaError('MEDIA_IPC_DENIED', '不允许删除媒体文件。');
-  const selectedDates = [...new Set(Array.isArray(dates) ? dates.map((date) => String(date || '')) : [])];
-  if (selectedDates.length === 0 || selectedDates.some((date) => !isValidMediaDate(date))) {
-    return mediaError('MEDIA_INVALID_DATE', '日期无效。');
-  }
-  const paths = await getStoragePaths(app);
-  for (const date of selectedDates) {
-    const directory = path.join(paths.mediaDirectory, date.slice(0, 7), date);
-    await fs.rm(directory, { recursive: true, force: true });
-    const legacyDirectory = path.join(paths.dataDirectory, 'images', date.slice(0, 7), date);
-    if (path.resolve(legacyDirectory) !== path.resolve(directory)) {
-      await fs.rm(legacyDirectory, { recursive: true, force: true });
-    }
-  }
-  return { ok: true, dates: selectedDates };
-});
-
-ipcMain.handle('media:deleteItems', async (event, mediaItems = []) => {
-  if (!isMainWindowSender(event)) return mediaError('MEDIA_IPC_DENIED', '不允许删除媒体文件。');
-  const items = Array.isArray(mediaItems) ? mediaItems.filter((item) => item && typeof item === 'object') : [];
-  if (items.length === 0) return mediaError('MEDIA_INVALID_ITEMS', '没有可删除的附件。');
-
-  let removedCount = 0;
-  for (const item of items) {
-    const mediaRoot = String(item.mediaRoot || '');
-    const paths = [item.sourcePath, item.previewPath, item.thumbnailPath, item.motionSourcePath, item.motionPreviewPath]
-      .map((value) => String(value || ''))
-      .filter(Boolean);
-    for (const relativePath of [...new Set(paths)]) {
-      try {
-        const filePath = await resolveStoredMediaPath(relativePath, mediaRoot);
-        await fs.rm(filePath, { force: true });
-        removedCount += 1;
-      } catch {
-        // The record still needs to be removed when one derivative file is already absent.
-      }
-    }
-  }
-  return { ok: true, removedCount };
-});
-
 ipcMain.handle('media:repairLive', async (event, media = {}) => {
   if (!isMainWindowSender(event)) return mediaError('MEDIA_IPC_DENIED', '不允许修复媒体文件。');
   try {
@@ -1270,6 +981,11 @@ ipcMain.handle('media:repairLive', async (event, media = {}) => {
   } catch (error) {
     return mediaError('MEDIA_REPAIR_ERROR', error.message || '无法修复实况照片。');
   }
+});
+
+handleMainRequest('media:saveVoice', async (_event, date, samples) => {
+  if (!dataLoaded || archive.locked || asrPathChangeInProgress) throw new Error('当前无法保存录音，请解锁后重试。');
+  return trackWrite(() => inspectSaved(app, (_data, paths) => storeVoiceNote(paths.mediaDirectory, date, samples)));
 });
 
 ipcMain.handle('media:openDirectory', async (event) => {
@@ -1299,6 +1015,7 @@ function isValidMediaDate(value) {
 }
 
 async function startMediaUploadSession(date) {
+  if (!dataLoaded || archive.locked || asrPathChangeInProgress) throw new Error('当前无法接收上传。');
   if (!isValidMediaDate(date)) throw new Error('请先选择有效的记录日期。');
 
   for (const existingSession of mediaUploadSessions.values()) {
@@ -1309,7 +1026,7 @@ async function startMediaUploadSession(date) {
   const sessionId = crypto.randomUUID();
   const token = crypto.randomBytes(24).toString('base64url');
   const stagingDirectory = path.join(paths.dataDirectory, '.upload-staging', sessionId);
-  await fs.mkdir(stagingDirectory, { recursive: true });
+  await require('./src/storage/dayArchive').checkedDirectory(paths.dataDirectory, stagingDirectory);
 
   const session = {
     id: sessionId,
@@ -1317,6 +1034,8 @@ async function startMediaUploadSession(date) {
     date,
     stagingDirectory,
     items: [],
+    receiving: 0,
+    confirming: false,
     server: null,
     diagnostics: null,
     networkEvents: [],
@@ -1337,11 +1056,12 @@ async function startMediaUploadSession(date) {
       remoteAddress: socket && socket.remoteAddress ? socket.remoteAddress : '',
       error: error.message
     });
+    socket?.destroy();
   });
   session.server = server;
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '0.0.0.0', () => {
+    server.listen(0, testingDesktop ? '127.0.0.1' : '0.0.0.0', () => {
       server.off('error', reject);
       resolve();
     });
@@ -1351,7 +1071,7 @@ async function startMediaUploadSession(date) {
   const port = typeof address === 'object' && address ? address.port : 0;
   const candidates = getLanAddressCandidates();
   const selectedCandidate = findLanAddress(candidates);
-  const host = selectedCandidate.address;
+  const host = testingDesktop ? '127.0.0.1' : selectedCandidate.address;
   if (!host || !port) {
     await closeServer(server);
     throw new Error('没有发现可供手机访问的局域网地址，请确认电脑已连接 Wi-Fi 或有线网络。');
@@ -1361,7 +1081,7 @@ async function startMediaUploadSession(date) {
   mediaUploadSessions.set(sessionId, session);
   const loopback = await probeMediaUploadServer(port, `/upload/${token}`);
   session.diagnostics = {
-    listenAddress: '0.0.0.0',
+    listenAddress: testingDesktop ? '127.0.0.1' : '0.0.0.0',
     port,
     selectedAddress: host,
     selectedInterface: selectedCandidate.name,
@@ -1376,7 +1096,7 @@ async function startMediaUploadSession(date) {
     color: { dark: '#18212b', light: '#ffffff' }
   });
   session.expiryTimer = setTimeout(() => {
-    void closeMediaUploadSession(sessionId, { removeStaging: true });
+    void closeServer(session.server);
     sendMediaUploadEvent('media:sessionExpired', { sessionId });
   }, 15 * 60 * 1000);
   return {
@@ -1442,7 +1162,6 @@ function recordMediaNetworkEvent(session, type, details = {}) {
   const event = { type, at: new Date().toISOString(), ...details };
   session.networkEvents.push(event);
   if (session.networkEvents.length > 30) session.networkEvents.shift();
-  console.log('RiZhi media network:', event);
   sendMediaUploadEvent('media:networkEvent', { sessionId: session.id, event });
 }
 
@@ -1450,11 +1169,13 @@ async function handleMediaUploadRequest(session, request, response) {
   const expectedPath = `/upload/${session.token}`;
   recordMediaNetworkEvent(session, 'http-request', {
     method: request.method || '',
-    path: request.url || '',
     remoteAddress: request.socket.remoteAddress || '',
     userAgent: String(request.headers['user-agent'] || '').slice(0, 160)
   });
-  if (Date.now() > session.expiresAt) {
+  response.setHeader('Referrer-Policy', 'no-referrer');
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; media-src blob:; connect-src 'self'");
+  if (Date.now() > session.expiresAt || archive.locked || !mediaUploadSessions.has(session.id)) {
     recordMediaNetworkEvent(session, 'response', { statusCode: 410, reason: 'expired' });
     return sendUploadResponse(response, 410, '上传二维码已过期，请回到电脑端重新生成。');
   }
@@ -1471,52 +1192,24 @@ async function handleMediaUploadRequest(session, request, response) {
   }
   if (request.method !== 'POST') return sendUploadResponse(response, 405, '仅支持上传请求。');
 
+  if (session.confirming || session.receiving >= 3) return sendUploadResponse(response, 409, '电脑正在处理上传，请稍后重试。');
+  session.receiving++;
   try {
     const files = await readMultipartUpload(request);
+    if (archive.locked || !mediaUploadSessions.has(session.id)) throw new Error('本次上传已经关闭。');
     if (files.length === 0) throw new Error('没有检测到可上传的照片或视频。');
     const uploadedItems = await stageMobileMediaFiles(session, files);
+    if (archive.locked || !mediaUploadSessions.has(session.id)) throw new Error('本次上传已经关闭。');
     sendMediaUploadEvent('media:uploaded', { sessionId: session.id, items: uploadedItems });
     sendUploadResponse(response, 200, `已传送 ${uploadedItems.length} 个内容。请回到电脑端填写注释并确认保存。`, true);
   } catch (error) {
     console.error('RiZhi mobile media upload error:', error);
-    sendUploadResponse(response, 400, error.message || '上传失败，请重试。');
-  }
+    sendUploadResponse(response, 400, error.code ? '电脑未能接收文件，请检查可用空间。' : error.message || '上传失败，请重试。');
+  } finally { session.receiving--; }
 }
 
 function createMobileUploadPage() {
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>日织 · 上传照片</title>
-  <style>
-    body{margin:0;padding:28px 20px;background:#f4f6f8;color:#18212b;font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
-    main{max-width:440px;margin:auto;padding:24px;border-radius:16px;background:#fff;box-shadow:0 12px 36px rgba(24,33,43,.12)}
-    h1{margin:0 0 8px;font-size:22px}p{margin:0;color:#53606d;line-height:1.7}input{display:none}.guides{display:grid;gap:10px;margin-top:16px}.guide{padding:12px;border:1px solid #dce4ea;border-radius:10px;background:#fbfcfd}.guide strong{display:block;margin-bottom:4px;color:#334554;font-size:14px}.guide p{font-size:13px}.guide em{font-style:normal;color:#176a47;font-weight:700}button{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:10px;background:#1f7a57;color:#fff;font:inherit;font-weight:700}button:disabled{opacity:.55}.secondary{border:1px solid #91b3a5;background:#f4fbf7;color:#176a47}.status{min-height:24px;margin-top:14px;color:#53606d;text-align:center;font-size:14px}
-  </style>
-</head>
-<body>
-  <main>
-    <h1>上传到日织</h1>
-    <p>一次可选择多张图片、动态照片、实况照片或视频。上传后可在电脑端逐项添加注释。</p>
-    <div class="guides">
-      <section class="guide"><strong>Android 上传指引</strong><p>点击“选择内容”会直接打开系统相册，可一次多选照片和视频。动态照片请优先选择相册里的原始内容，不要选择微信、QQ 等应用生成的副本；若相册只提供静态图，可从系统菜单切换到<em>文件管理</em>，选择 DCIM/Camera 中的原文件。</p></section>
-      <section class="guide"><strong>iPhone 上传指引</strong><p>普通图片和视频可从照片选择。实况照片请先导出“未修改的原件/所有照片数据”到<em>文件</em>，再一次选中同名图片和 MOV；若系统只提供 JPEG，将只能作为静态图片上传。</p></section>
-    </div>
-    <input id="files" type="file" multiple accept="image/*,video/*,.heic,.heif,.avif,.mov,.m4v,.mkv,.avi,.3gp">
-    <button id="choose" class="secondary" type="button">选择内容</button>
-    <button id="submit" type="button" disabled>上传到电脑</button>
-    <div id="status" class="status" role="status">尚未选择内容</div>
-  </main>
-  <script>
-    const files=document.querySelector('#files'),choose=document.querySelector('#choose'),submit=document.querySelector('#submit'),status=document.querySelector('#status');
-    choose.addEventListener('click',()=>{files.value='';files.click()});
-    files.addEventListener('change',()=>{const count=files.files.length;submit.disabled=!count;status.textContent=count?'已选择 '+count+' 个文件，可点击“上传到电脑”。':'尚未选择内容'});
-    submit.addEventListener('click',async()=>{const chosen=Array.from(files.files||[]);if(!chosen.length){status.textContent='请先选择至少一个内容。';return}submit.disabled=true;choose.disabled=true;status.textContent='正在上传，请不要关闭此页面…';try{const data=new FormData();chosen.forEach(file=>data.append('files',file,file.name));const response=await fetch(location.href,{method:'POST',body:data});status.textContent=await response.text();if(response.ok){files.value='';}}catch(error){status.textContent='上传失败，请确认手机与电脑连接同一网络后重试。'}finally{choose.disabled=false;submit.disabled=!files.files.length}});
-  </script>
-</body>
-</html>`;
+  return fsSync.readFileSync(path.join(__dirname, 'src', 'media', 'upload.html'), 'utf8');
 }
 
 function sendUploadResponse(response, statusCode, message, success = false) {
@@ -1529,11 +1222,15 @@ function readMultipartUpload(request) {
     const contentType = String(request.headers['content-type'] || '');
     const boundaryMatch = contentType.match(/boundary=([^;]+)/i);
     if (!boundaryMatch) return reject(new Error('上传格式不正确，请重新选择内容。'));
+    if (Number(request.headers['content-length']) > MEDIA_UPLOAD_MAX_BYTES + 16384) {
+      request.resume();
+      return reject(new Error('单次上传不能超过 350 MB。'));
+    }
     const chunks = [];
     let total = 0;
     request.on('data', (chunk) => {
       total += chunk.length;
-      if (total > MEDIA_UPLOAD_MAX_BYTES) {
+      if (total > MEDIA_UPLOAD_MAX_BYTES + 16384) {
         request.destroy(new Error('单次上传不能超过 350 MB。'));
         return;
       }
@@ -1542,7 +1239,9 @@ function readMultipartUpload(request) {
     request.on('error', reject);
     request.on('end', () => {
       try {
-        resolve(parseMultipartFiles(Buffer.concat(chunks), boundaryMatch[1].replace(/^"|"$/g, '')));
+        const payload = Buffer.concat(chunks, total);
+        chunks.length = 0;
+        resolve(parseMultipartFiles(payload, boundaryMatch[1].replace(/^"|"$/g, '')));
       } catch (error) {
         reject(error);
       }
@@ -1579,21 +1278,60 @@ function decodeUploadFilename(value) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
 
+// Phone pickers may hand back JPEG bytes under an HEIC name. Check the
+// container before invoking a decoder, including for extensionless originals.
+function mobileMediaExtension(file) {
+  const { data } = file;
+  const ext = path.extname(file.name || '').toLowerCase();
+  const header = data.toString('latin1', 0, 12);
+  const choose = (...allowed) => allowed.includes(ext) ? ext : allowed[0];
+  if (header.startsWith('\xff\xd8\xff')) return choose('.jpg', '.jpeg');
+  if (header.startsWith('\x89PNG\r\n\x1a\n')) return '.png';
+  if (/^GIF8[79]a/.test(header)) return '.gif';
+  if (header.startsWith('BM')) return '.bmp';
+  if (/^(?:II\x2a\x00|MM\x00\x2a)/.test(header)) return choose('.tif', '.tiff');
+  if (header.startsWith('RIFF') && header.endsWith('WEBP')) return '.webp';
+  if (header.startsWith('RIFF') && header.endsWith('AVI ')) return '.avi';
+  if (header.startsWith('\x1a\x45\xdf\xa3')) return choose('.webm', '.mkv');
+  if (header.slice(4, 8) === 'ftyp') {
+    const brand = header.slice(8);
+    if (/^avi[fs]$/.test(brand)) return '.avif';
+    if (/^(?:hei[cfmsx]|hev[cx]|mif1|msf1)$/.test(brand)) return choose('.heic', '.heif', '.avif');
+    return choose('.mp4', '.mov', '.m4v', '.3gp');
+  }
+  if (['moov', 'mdat', 'wide', 'free'].includes(header.slice(4, 8))) return choose('.mov', '.mp4');
+  return '';
+}
+
 async function stageMobileMediaFiles(session, files) {
+  const meta = files.find(file => file.fieldName === 'entry');
+  if (meta && meta.data.length > 12000) throw new Error('文件名或备注过长。');
+  const entry = meta ? JSON.parse(meta.data.toString('utf8')) : {};
+  const still = files.find(file => file.fieldName === 'preview');
+  files = files.filter(file => file.fieldName === 'files');
+  if (!files.length || files.length > 50 || files.reduce((n,f) => n + f.data.length, 0) > MEDIA_UPLOAD_MAX_BYTES) {
+    throw new Error('请分批上传，每项最多 350 MB。');
+  }
   const candidates = [];
   for (const file of files) {
-    const extension = path.extname(file.name || '').toLowerCase();
+    const extension = mobileMediaExtension(file);
     const kind = mediaKindForExtension(extension);
-    if (!kind) continue;
+    if (!kind || !file.data.length) throw new Error('不支持此格式或文件为空，请选照片或视频原件。');
     const id = crypto.randomUUID();
-    const originalName = safeMediaFileName(file.name, extension);
+    const originalName = safeMediaFileName(path.parse(file.name).name.slice(0, 100) + extension, extension);
     const storedName = `${id}${extension}`;
     const sourcePath = path.join(session.stagingDirectory, storedName);
-    await fs.writeFile(sourcePath, file.data);
+    await fs.writeFile(sourcePath, file.data, { flag: 'wx' });
     candidates.push({ id, kind, originalName, extension, contentType: file.contentType, sourcePath, sourceName: storedName, size: file.data.length, uploadedAt: new Date().toISOString() });
   }
   if (candidates.length === 0) throw new Error('暂不支持所选文件格式。支持常见图片、动态图和视频格式。');
 
+  if (still && still.data.length < 5 * 1024 * 1024 && mobileMediaExtension(still) === '.jpg'
+      && ['.heic', '.heif'].includes(candidates[0].extension)) {
+    const photo = candidates[0];
+    photo.phonePreview = stagedDerivativePath(session, photo.id, 'phone.jpg');
+    await fs.writeFile(photo.phonePreview, still.data, {flag:'wx'});
+  }
   const pairedIds = new Set();
   const result = [];
   for (const image of candidates.filter((item) => item.kind === 'image')) {
@@ -1611,8 +1349,22 @@ async function stageMobileMediaFiles(session, files) {
     if (pairedIds.has(item.id)) continue;
     result.push(await prepareSingleMedia(session, item));
   }
+  result.sort((a, b) => candidates.indexOf(a.files[0]) - candidates.indexOf(b.files[0]));
+  if (meta && result.length === 1) {
+    const item = result[0];
+    item.originalName = mediaNameForEntry(item, entry.name);
+    item.annotation = String(entry.annotation || '').trim().slice(0, 1000);
+  }
   session.items.push(...result);
   return result.map(serializeStagedMedia);
+}
+
+function mediaNameForEntry(item, name) {
+  const ext = item.extension;
+  const base = String(name || '').trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+  const stem = (base.toLowerCase().endsWith(ext) ? base.slice(0, -ext.length) : base)
+    .slice(0,70).replace(/^[. ]+|[. ]+$/g, '');
+  return stem ? stem + ext : item.originalName;
 }
 
 function mediaKindForExtension(extension) {
@@ -1639,7 +1391,7 @@ async function prepareSingleMedia(session, item) {
   if (item.kind === 'image') {
     const embeddedMotionPath = await extractAndroidMotionPhotoVideo(session, item);
     if (embeddedMotionPath) return prepareEmbeddedMotionPhotoMedia(session, item, embeddedMotionPath);
-    result.previewPath = isBrowserImageExtension(item.extension) ? item.sourcePath : await createImagePreview(session, item.sourcePath, item.id);
+    result.previewPath = await stillForPreview(session, item);
     result.thumbnailPath = await createImageThumbnail(session, result.previewPath || item.sourcePath, item.id);
   } else {
     result.previewPath = await createVideoPreview(session, item.sourcePath, item.id);
@@ -1648,8 +1400,16 @@ async function prepareSingleMedia(session, item) {
   return result;
 }
 
+async function stillForPreview(session, image, motion = '') {
+  if (isBrowserImageExtension(image.extension)) return image.sourcePath;
+  if (image.phonePreview) return image.phonePreview;
+  const still = await createImagePreview(session, image.sourcePath, image.id);
+  if (!still && motion) return createImagePreview(session, motion, image.id);
+  return still;
+}
+
 async function prepareEmbeddedMotionPhotoMedia(session, image, motionSourcePath) {
-  const previewPath = isBrowserImageExtension(image.extension) ? image.sourcePath : await createImagePreview(session, image.sourcePath, image.id);
+  const previewPath = await stillForPreview(session, image, motionSourcePath);
   return {
     ...image,
     kind: 'live',
@@ -1684,7 +1444,7 @@ function extractEmbeddedMotionPhotoVideo(data) {
   // so ordinary JPEG files are never mistaken for a video container.
   const metadata = data.subarray(0, Math.min(data.length, 2 * 1024 * 1024)).toString('latin1');
   if (!/(?:MotionPhoto|MicroVideo)\s*=\s*["']?1\b/i.test(metadata)) return null;
-  const lengths = Array.from(metadata.matchAll(/(?:Item:|GContainer:)?(?:Item)?Length\s*=\s*["'](\d+)["']/gi))
+  const lengths = Array.from(metadata.matchAll(/(?:MicroVideoOffset|(?:Item:|GContainer:)?(?:Item)?Length)\s*=\s*["'](\d+)["']/gi))
     .map((match) => Number(match[1]))
     .filter((length) => Number.isFinite(length) && length > 1024 && length < data.length);
   const expectedLength = lengths.at(-1) || 0;
@@ -1694,11 +1454,13 @@ function extractEmbeddedMotionPhotoVideo(data) {
   const scanFrom = expectedLength ? Math.max(0, expectedStart - 8192) : Math.max(0, data.length - 64 * 1024 * 1024);
   // Item:Length is the authoritative boundary for Android Motion Photo. Searching for the
   // last "ftyp" is unsafe: compressed MP4 payload bytes may coincidentally contain that text.
-  const ftypOffset = hasExpectedMp4Header
-    ? expectedStart + 4
-    : data.indexOf(Buffer.from('ftyp'), scanFrom);
+  let ftypOffset = hasExpectedMp4Header ? expectedStart + 4 : data.indexOf('ftyp', scanFrom);
+  while (ftypOffset >= 0 && (ftypOffset < 8 || ftypOffset + 8 > data.length
+    || !/^(?:iso.|mp4.|avc1|qt  |3gp.|M4V |MSNV)$/.test(data.toString('ascii', ftypOffset + 4, ftypOffset + 8)))) {
+    ftypOffset = data.indexOf('ftyp', ftypOffset + 4);
+  }
   if (ftypOffset < scanFrom || ftypOffset < 4) return null;
-  const videoStart = hasExpectedMp4Header ? expectedStart : ftypOffset - 4;
+  const videoStart = ftypOffset - 4;
   const video = data.subarray(videoStart);
   if (video.subarray(4, 8).toString('ascii') !== 'ftyp' || video.length < 1024) return null;
   return video;
@@ -1706,7 +1468,7 @@ function extractEmbeddedMotionPhotoVideo(data) {
 
 async function prepareLivePhotoMedia(session, image, motion) {
   const id = crypto.randomUUID();
-  const previewPath = isBrowserImageExtension(image.extension) ? image.sourcePath : await createImagePreview(session, image.sourcePath, id);
+  const previewPath = await stillForPreview(session, image, motion.sourcePath);
   return {
     id,
     kind: 'live',
@@ -1793,7 +1555,7 @@ function getFfmpegPath() {
 function runFfmpeg(args) {
   const executable = getFfmpegPath();
   return new Promise((resolve, reject) => {
-    const processHandle = spawn(executable, ['-hide_banner', '-loglevel', 'error', ...args], { windowsHide: true });
+    const processHandle = spawn(executable, ['-nostdin', '-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file', ...args], { windowsHide: true, timeout: 180000 });
     let errors = '';
     processHandle.stderr.on('data', (chunk) => { errors += chunk.toString(); });
     processHandle.on('error', reject);
@@ -1806,74 +1568,68 @@ function serializeStagedMedia(item) {
     id: item.id,
     kind: item.kind,
     originalName: item.originalName,
+    annotation: item.annotation || '',
     contentType: item.contentType,
     size: item.size,
     uploadedAt: item.uploadedAt,
-    previewUrl: item.previewPath ? pathToFileURL(item.previewPath).toString() : '',
+    previewUrl: pathToFileURL(item.previewPath || item.sourcePath).toString(),
     thumbnailUrl: item.thumbnailPath ? pathToFileURL(item.thumbnailPath).toString() : '',
-    motionPreviewUrl: item.motionPreviewPath ? pathToFileURL(item.motionPreviewPath).toString() : ''
+    motionPreviewUrl: item.motionPreviewPath || item.motionSourcePath ? pathToFileURL(item.motionPreviewPath || item.motionSourcePath).toString() : ''
   };
 }
 
 async function confirmMediaUpload(sessionId, date, entries) {
   const session = mediaUploadSessions.get(String(sessionId || ''));
-  if (!session) throw new Error('上传会话已结束，请重新扫描二维码。');
-  if (!isValidMediaDate(date) || date !== session.date) throw new Error('上传日期与当前记录不一致，请重新开始上传。');
-  const selection = new Map((Array.isArray(entries) ? entries : []).map((entry) => [String(entry.id || ''), String(entry.annotation || '').trim().slice(0, 1000)]));
-  const selectedItems = session.items.filter((item) => selection.has(item.id));
-  if (selectedItems.length === 0) throw new Error('请至少保留一项已上传内容。');
-
-  const paths = await getStoragePaths(app);
-  const month = date.slice(0, 7);
-  const targetDirectory = path.join(paths.mediaDirectory, month, date);
-  await fs.mkdir(targetDirectory, { recursive: true });
-  const records = [];
-  for (const item of selectedItems) {
-    const base = `${Date.now()}-${item.id.slice(0, 8)}`;
-    const sourceRelativePath = await moveMediaFile(item.sourcePath, targetDirectory, `${base}${item.extension}`);
-    const previewRelativePath = item.previewPath && item.previewPath !== item.sourcePath
-      ? await moveMediaFile(item.previewPath, targetDirectory, `${base}-preview${path.extname(item.previewPath)}`)
-      : sourceRelativePath;
-    const thumbnailRelativePath = item.thumbnailPath
-      ? await moveMediaFile(item.thumbnailPath, targetDirectory, `${base}-thumb.jpg`)
-      : '';
-    const motionSourceRelativePath = item.motionSourcePath
-      ? await moveMediaFile(item.motionSourcePath, targetDirectory, `${base}-motion${path.extname(item.motionSourcePath)}`)
-      : '';
-    const motionPreviewRelativePath = item.motionPreviewPath
-      ? await moveMediaFile(item.motionPreviewPath, targetDirectory, `${base}-motion-preview.mp4`)
-      : '';
-    records.push({
-      id: item.id,
-      kind: item.kind,
-      originalName: item.originalName,
-      contentType: item.contentType,
-      size: item.size,
-      uploadedAt: item.uploadedAt,
-      annotation: selection.get(item.id) || '',
-      sourcePath: sourceRelativePath,
-      mediaRoot: paths.mediaDirectory,
-      previewPath: previewRelativePath,
-      thumbnailPath: thumbnailRelativePath,
-      motionSourcePath: motionSourceRelativePath,
-      motionPreviewPath: motionPreviewRelativePath
-    });
+  if (!session || archive.locked || !dataLoaded || asrPathChangeInProgress) throw new Error('上传通道已关闭或正在迁移数据。');
+  if (session.receiving || session.confirming) throw new Error('请等手机上传完成后再保存。');
+  if (!isValidMediaDate(date) || date !== session.date) throw new Error('上传日期与当前记录不一致。');
+  const selection = new Map(session.items.map(item => [item.id, item]));
+  if (!Array.isArray(entries) || entries.length !== selection.size || !entries.length
+      || new Set(entries.map(item => item.id)).size !== selection.size || entries.some(item => !selection.has(item.id))) {
+    throw new Error('收到的附件有变化，请核对后再保存。');
   }
-  await closeMediaUploadSession(session.id, { removeStaging: true });
-  return { ok: true, media: records };
+  const keep = entries.filter(entry => !entry.removed);
+  if (!keep.length) throw new Error('请至少保留一项内容。');
+  session.confirming = true;
+  try {
+    const paths = await getStoragePaths(app);
+    const targetDirectory = path.join(paths.mediaDirectory, date.slice(0, 7), date);
+    await fs.mkdir(paths.mediaDirectory, { recursive: true });
+    await require('./src/storage/dayArchive').checkedDirectory(paths.mediaDirectory, targetDirectory);
+    const records = [];
+    for (const entry of keep) {
+      const item = selection.get(entry.id);
+      const originalName = mediaNameForEntry(item, entry.name);
+      const base = item.id.slice(0, 8) + '-' + path.basename(originalName, item.extension).slice(0, 70);
+      // Keep both originals in staging until the journal index has committed.
+      const copy = async (key, suffix) => {
+        if (!item[key]) return '';
+        item.archived ||= {};
+        if (!item.archived[key]) item.archived[key] = await archiveMediaFile(item[key], targetDirectory, base + suffix);
+        return item.archived[key];
+      };
+      const sourcePath = await copy('sourcePath', item.extension);
+      records.push({
+        id: item.id, kind: item.kind, originalName, contentType: item.contentType,
+        size: item.size, uploadedAt: item.uploadedAt,
+        annotation: String(entry.annotation || '').trim().slice(0, 1000),
+        sourcePath, mediaRoot: paths.mediaDirectory,
+        previewPath: item.previewPath && item.previewPath !== item.sourcePath
+          ? await copy('previewPath', '-preview' + path.extname(item.previewPath)) : sourcePath,
+        thumbnailPath: await copy('thumbnailPath', '-thumb.jpg'),
+        motionSourcePath: item.motionSourcePath ? await copy('motionSourcePath', '-motion' + path.extname(item.motionSourcePath)) : '',
+        motionPreviewPath: await copy('motionPreviewPath', '-motion-preview.mp4')
+      });
+    }
+    await closeServer(session.server);
+    return { ok: true, media: records };
+  } finally { session.confirming = false; }
 }
 
-async function moveMediaFile(sourcePath, targetDirectory, targetName) {
-  if (!sourcePath) return '';
-  try {
-    await fs.access(sourcePath);
-  } catch {
-    return '';
-  }
+async function archiveMediaFile(sourcePath, targetDirectory, targetName) {
   const destination = path.join(targetDirectory, targetName);
-  await fs.rename(sourcePath, destination);
-  const paths = await getStoragePaths(app);
-  return path.relative(paths.mediaDirectory, destination).split(path.sep).join('/');
+  await fs.copyFile(sourcePath, destination, fsSync.constants.COPYFILE_EXCL);
+  return path.relative(path.dirname(path.dirname(targetDirectory)), destination).split(path.sep).join('/');
 }
 
 async function resolveStoredMediaPath(relativePath, mediaRoot = '') {
@@ -1882,6 +1638,10 @@ async function resolveStoredMediaPath(relativePath, mediaRoot = '') {
   const paths = await getStoragePaths(app);
   const isLegacyPath = normalized.startsWith('images/');
   const storedRoot = mediaRoot && path.isAbsolute(mediaRoot) ? mediaRoot : '';
+  if (storedRoot && ![paths.mediaDirectory, path.join(paths.dataDirectory, 'images'), paths.dataDirectory]
+    .some((known) => sameResolvedPath(known, storedRoot)) && !isRecordedMedia(app, storedRoot, relativePath)) {
+    throw new Error('该附件未登记在日织的归档目录中。');
+  }
   const root = path.resolve(storedRoot || (isLegacyPath ? path.join(paths.dataDirectory, 'images') : paths.mediaDirectory));
   const relativeToRoot = isLegacyPath && storedRoot ? normalized.slice('images/'.length) : normalized;
   const fullPath = path.resolve(root, relativeToRoot);
@@ -1924,6 +1684,41 @@ ipcMain.handle('task:parseText', (event, payload = {}) => {
   };
 });
 
+
+handleMainRequest('task:splitVoice', (_event, text, referenceDate) => {
+  if (typeof text !== 'string' || text.length > 4000) throw new Error('请分几次输入。');
+  return require('./src/parsers/taskTextParser').parseDictatedTasks(text, { referenceDate });
+});
+
+ipcMain.handle('asr:task', createAsrIpcResponse(async (service, samples) => {
+  if (!dataLoaded || archive.locked || service.state !== 'ready') throw new Error('请先准备离线语音模型。');
+  if (!(samples instanceof Float32Array) || !samples.length || samples.length > 16000 * 90) throw new Error('录音长度无效。');
+  return service.request('transcribe', { samples }, 180000);
+}));
+
+ipcMain.handle('asr:choose', createAsrIpcResponse(async (service, kind) => {
+  if (!['senseVoice', 'qwen3Asr'].includes(kind) || archive.locked || !dataLoaded) throw new Error('无法切换模型。');
+  if (service.modelManager.getDirectoryInfo().source === 'development') throw new Error('开发模型路径已指定。');
+  if (service.modelManager.downloadPromise || service.initializePromise || service.pendingRequests.size
+    || !['idle', 'ready', 'model-missing', 'error'].includes(service.state)) throw new Error('请等待语音操作结束。');
+  asrPathChangeInProgress = true;
+  try {
+    await require('./src/storage/jsonCommit').replaceText(modelPreferencePath(), kind);
+    await service.dispose();
+    asrService = null;
+    return await getAsrService().modelManager.getStatus();
+  } finally { asrPathChangeInProgress = false; }
+}));
+
+ipcMain.handle('asr:transcribe', createAsrIpcResponse(async (service, id) => {
+  if (!dataLoaded || archive.locked || service.state !== 'ready') throw new Error('离线语音模型尚未就绪。');
+  const samples = await inspectSaved(app, (data) => {
+    const note = data.journals.flatMap((entry) => entry.media || []).find((item) => item.id === id);
+    return readVoiceNote(note);
+  });
+  if (archive.locked || service.state !== 'ready') throw new Error('暂时无法转写。');
+  return service.request('transcribe', { samples }, 180000);
+}));
 
 ipcMain.handle('asr:initialize', createAsrIpcResponse(async (service) => {
   const result = await service.initialize();
@@ -1989,7 +1784,7 @@ ipcMain.on('asr:audio', (event, payload = {}) => {
   }
 });
 
-ipcMain.handle('dialog:messageBox', async (_event, options = {}) => {
+handleMainRequest('dialog:messageBox', async (_event, options = {}) => {
   return dialog.showMessageBox(mainWindow || undefined, {
     type: options.type || 'question',
     title: options.title || '日织',
@@ -2002,7 +1797,7 @@ ipcMain.handle('dialog:messageBox', async (_event, options = {}) => {
   });
 });
 
-ipcMain.handle('file:selectAndParse', async (_event, options = {}) => {
+handleMainRequest('file:selectAndParse', async (_event, options = {}) => {
   const extensions = scheduleFileExtensions;
   const result = await dialog.showOpenDialog({
     title: '选择课表文件',
@@ -2027,7 +1822,7 @@ ipcMain.handle('file:selectAndParse', async (_event, options = {}) => {
   };
 });
 
-ipcMain.handle('file:selectDailyPlanImport', async (_event, options = {}) => {
+handleMainRequest('file:selectDailyPlanImport', async (_event, options = {}) => {
   const result = await dialog.showOpenDialog(mainWindow || undefined, {
     title: '导入课表或安排文件',
     properties: ['openFile'],
@@ -2052,19 +1847,83 @@ ipcMain.handle('file:selectDailyPlanImport', async (_event, options = {}) => {
   };
 });
 
-ipcMain.handle('file:parsePath', async (_event, filePath) => {
+handleMainRequest('file:parsePath', async (_event, filePath) => {
   return parseSelectedFile(filePath);
 });
 
-ipcMain.handle('data:load', async () => {
-  return loadData(app);
+let dataLoaded = false;
+handleMainRequest('local:center', async (_event, action, args = {}) => {
+  if (['status', 'password', 'lock', 'unlock'].includes(action)) {
+    const state = await archive.screen(action, args);
+    if (state.locked) {
+      closeFloatingPanel();
+      floatingTaskPayload = null;
+      hideFloatingTaskWindow();
+      reminderQueue.length = 0;
+      if (reminderWindow && !reminderWindow.isDestroyed()) reminderWindow.close();
+    } else if (action === 'unlock' && dataLoaded) showFloatingTaskWindow();
+    return { ...state, packaged: app.isPackaged, login: app.isPackaged && app.getLoginItemSettings().openAtLogin };
+  }
+  if (!dataLoaded || archive.locked || asrPathChangeInProgress) throw new Error('请先解锁并完整读取日织。');
+  if (action === 'login' && app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: Boolean(args.enabled) });
+    return app.getLoginItemSettings().openAtLogin;
+  }
+  if (action === 'options') return { ...await archive.options(), error: archive.error };
+  if (action === 'configure') {
+    if (args.choose) {
+      const result = await dialog.showOpenDialog(mainWindow, { title: '选择备份目录的上级文件夹', properties: ['openDirectory', 'createDirectory'] });
+      if (result.canceled) return;
+      await archive.configure({ parent: result.filePaths[0] });
+    } else if (args.reset) await archive.configure({ parent: app.getPath('userData') });
+    else await archive.configure({ daily: Boolean(args.daily) });
+    return inspectSaved(app, archive.daily);
+  }
+  if (action === 'list') return archive.list();
+  if (action === 'backup') return trackWrite(() => inspectSaved(app, (data, paths) =>
+    archive.write(data, paths, args.kind, args.password)));
+  if (action === 'health') return inspectSaved(app, async (data, paths) => ({
+    tasks: data.tasks.length, journals: data.journals.length, months: paths.monthlyDataFiles.length,
+    files: (await archive.mediaFiles(data, paths)).length
+  }));
+  if (action === 'preview') return archive.read(args.name, args.password);
+  if (action === 'restoreMedia') return trackWrite(() => inspectSaved(app, async (_data, paths) =>
+    archive.recoverFiles(await archive.read(args.name, args.password), paths, args.days)));
+  if (action === 'open') return shell.openPath(await archive.folder());
+  if (action === 'export') return inspectSaved(app, async (data) =>
+    require('./src/storage/exchange').exportFiles(await archive.folder(), data));
+  if (action === 'ics') {
+    const choice = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: '日历', extensions: ['ics'] }] });
+    if (choice.canceled) return null;
+    const file = choice.filePaths[0];
+    const stat = await fs.lstat(file);
+    if (!stat.isFile() || path.extname(file).toLowerCase() !== '.ics' || stat.size > 5 * 1024 * 1024) throw new Error('请选择 5 MB 内的 ICS 文件。');
+    return require('./src/storage/exchange').fromIcs(await fs.readFile(file, 'utf8'));
+  }
+  throw new Error('没有此项操作。');
+});
+ipcMain.on('data:momentDirty', (event, dirty) => {
+  if (isMainWindowSender(event)) unsavedMoment = dirty === true;
+});
+ipcMain.on('data:journalDirty', (event, dirty) => {
+  if (isMainWindowSender(event)) unsavedJournal = dirty === true;
+});
+handleMainRequest('data:load', async () => {
+  if ((await archive.status()).locked) throw new Error('请先解锁日织。');
+  dataLoaded = false;
+  const result = await loadData(app);
+  await archive.daily(result.data, result.paths);
+  dataLoaded = true;
+  return result;
 });
 
-ipcMain.handle('data:save', async (_event, data) => {
-  return saveData(app, data);
+handleMainRequest('data:save', async (_event, data) => {
+  if (!dataLoaded) throw new Error('尚未完整读取数据，不能保存。');
+  if (asrPathChangeInProgress) throw new Error('正在迁移数据，请稍后重试。');
+  return trackWrite(() => saveData(app, data));
 });
 
-ipcMain.handle('data:getPaths', async () => {
+handleMainRequest('data:getPaths', async () => {
   return getStoragePaths(app);
 });
 
@@ -2085,7 +1944,7 @@ ipcMain.handle('data:exportMonthPdf', async (event, month) => {
   }
 
   const outputDirectory = path.dirname(sourcePath);
-  const outputPath = path.join(outputDirectory, `日织-${month}.pdf`);
+  let outputPath = path.join(outputDirectory, `日织-${month}.pdf`);
   const pdfWindow = new BrowserWindow({ show: false, webPreferences: { sandbox: true } });
   try {
     await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(buildMonthlyPdfHtml(month, monthData))}`);
@@ -2095,7 +1954,13 @@ ipcMain.handle('data:exportMonthPdf', async (event, month) => {
       marginsType: 1,
       preferCSSPageSize: true
     });
-    await fs.writeFile(outputPath, pdf);
+    try {
+      await fs.writeFile(outputPath, pdf, { flag: 'wx' });
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      outputPath = path.join(outputDirectory, `日织-${month}-${Date.now()}.pdf`);
+      await fs.writeFile(outputPath, pdf, { flag: 'wx' });
+    }
     return { ok: true, path: outputPath };
   } finally {
     if (!pdfWindow.isDestroyed()) pdfWindow.destroy();
@@ -2112,7 +1977,7 @@ function buildMonthlyPdfHtml(month, data) {
     .join('') || '<tr><td colspan="4" class="empty">本月没有任务。</td></tr>';
   const journalBlocks = (Array.isArray(data.journals) ? data.journals : [])
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
-    .map((journal) => `<article><h3>${escape(journal.date || '')} ${escape(journal.title || '')}</h3><p>${escape(journal.content || '').replace(/\n/g, '<br>')}</p></article>`)
+    .map((journal) => `<article><h3>${escape(journal.date || '')} ${escape(journal.title || '')}</h3><p>${escape([require('./src/shared/dayTools').momentText(journal), journal.content].filter(Boolean).join('\n')).replace(/\n/g, '<br>')}</p></article>`)
     .join('') || '<p class="empty">本月没有生活记录。</p>';
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
     @page { size: A4; margin: 16mm; } body { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color:#1f2937; font-size:11pt; line-height:1.65; }
@@ -2123,6 +1988,7 @@ function buildMonthlyPdfHtml(month, data) {
 
 ipcMain.handle('storage:chooseRoot', async (event, data) => {
   if (!isMainWindowSender(event)) throw new Error('不允许更改本地内容存放位置。');
+  if (!dataLoaded) throw new Error('尚未完整读取数据，不能更改存放位置。');
   if (mediaUploadSessions.size > 0) throw new Error('请先结束正在进行的媒体上传，再更改存放位置。');
 
   const service = getAsrService();
@@ -2219,7 +2085,7 @@ function pathContains(parent, child) {
   return !relative || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 }
 
-ipcMain.handle('data:openDirectory', async () => {
+handleMainRequest('data:openDirectory', async () => {
   const paths = await getStoragePaths(app);
   const directoryPath = paths.dataDirectory || path.dirname(paths.dataFilePath || '');
   if (!directoryPath) return { ok: false, error: '没有可打开的数据文件夹。' };
@@ -2229,8 +2095,10 @@ ipcMain.handle('data:openDirectory', async () => {
   return { ok: !error, error };
 });
 
-ipcMain.handle('data:reset', async (_event, payload = {}) => {
-  return resetData(app, payload.data, payload.options);
+handleMainRequest('data:reset', async (_event, payload = {}) => {
+  if (!dataLoaded) throw new Error('尚未完整读取数据，不能重置。');
+  if (asrPathChangeInProgress) throw new Error('正在迁移数据，请稍后重试。');
+  return trackWrite(() => resetData(app, payload.data, payload.options));
 });
 
 async function parseSelectedFile(filePath) {

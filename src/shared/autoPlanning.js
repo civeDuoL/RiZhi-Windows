@@ -105,11 +105,12 @@
     const startMinutes = taskTimeUtils.timeToMinutes(value.startTime);
     const endMinutes = taskTimeUtils.timeToMinutes(value.endTime);
     const title = comparableText(value.title);
-    if (!normalizedDate || startMinutes === null || endMinutes === null || !title) return '';
+    const untimed = !String(value.startTime ?? '').trim() && !String(value.endTime ?? '').trim();
+    if (!normalizedDate || !title || (!untimed && (startMinutes === null || endMinutes === null))) return '';
     return [
       normalizedDate,
-      startMinutes,
-      endMinutes,
+      untimed ? 'untimed' : startMinutes,
+      untimed ? 'untimed' : endMinutes,
       title,
       comparableText(value.planDetails),
       comparableText(value.typeId || value.type)
